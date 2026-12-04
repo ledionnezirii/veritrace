@@ -10,6 +10,7 @@ const lanHosts = Object.values(os.networkInterfaces())
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: lanHosts,
+  devIndicators: false, // keep the dev badge off the passport pages (phone demos, video)
   turbopack: {
     rules: {
       "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },
