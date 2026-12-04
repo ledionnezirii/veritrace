@@ -1,3 +1,5 @@
+import { fmtDate, t, type Lang } from "./i18n";
+
 // VERITRACE EV passport domain model. Shared by server and browser.
 
 export type OrgRole = "manufacturer" | "service" | "assessor" | "second_life" | "recycler";
@@ -218,10 +220,9 @@ export const DATA_LABELS: Record<string, string> = {
 
 export type Insight = { tone: "ok" | "warn" | "info"; title: string; detail: string };
 
-const monthYear = (d: string) => new Date(d).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
-
 /** Plain-language facts a buyer should know, derived only from the anchored record. */
-export function passportInsights(p: Passport, now = new Date()): Insight[] {
+export function passportInsights(p: Passport, now = new Date(), lang: Lang = "en"): Insight[] {
+  const monthYear = (d: string) => fmtDate(lang, d, { month: "short", year: "numeric" });
   const events = chronological(p.lifecycle_events);
   const out: Insight[] = [];
 
@@ -229,21 +230,24 @@ export function passportInsights(p: Passport, now = new Date()): Insight[] {
   const last = assessments.at(-1);
   if (last) {
     const days = Math.round((now.getTime() - new Date(last.occurred_at).getTime()) / 86_400_000);
-    const age = days < 60 ? `${days} days ago` : `${Math.round(days / 30)} months ago`;
+    const age = days < 60 ? t(lang, "{n} days ago", { n: days }) : t(lang, "{n} months ago", { n: Math.round(days / 30) });
     out.push({
       tone: days <= 365 ? "ok" : "warn",
-      title: `Independently assessed ${age}`,
-      detail: `${last.organisation.name} measured SoH ${last.data?.soh_percent ?? "?"}% on ${monthYear(last.occurred_at)}${last.evidence ? ", report attached" : ""}.`,
+      title: t(lang, "Independently assessed {age}", { age }),
+      detail:
+        t(lang, "{org} measured SoH {soh}% on {date}", { org: last.organisation.name, soh: last.data?.soh_percent ?? "?", date: monthYear(last.occurred_at) }) +
+        (last.evidence ? t(lang, ", report attached") : "") +
+        ".",
     });
   } else if (!p.lineage.previous_passport) {
-    out.push({ tone: "warn", title: "No independent assessment yet", detail: "All health information so far is declared by the operators themselves." });
+    out.push({ tone: "warn", title: t(lang, "No independent assessment yet"), detail: t(lang, "All health information so far is declared by the operators themselves.") });
   }
 
   const withEvidence = events.filter((e) => e.evidence).length;
   out.push({
     tone: withEvidence ? "info" : "warn",
-    title: `${withEvidence} of ${events.length} events backed by a document`,
-    detail: "Documents stay off-chain; their SHA-256 fingerprints are anchored, so any copy can be checked here.",
+    title: t(lang, "{a} of {b} events backed by a document", { a: withEvidence, b: events.length }),
+    detail: t(lang, "Documents stay off-chain; their SHA-256 fingerprints are anchored, so any copy can be checked here."),
   });
 
   let gap = { months: 0, from: "", to: "" };
@@ -255,26 +259,26 @@ export function passportInsights(p: Passport, now = new Date()): Insight[] {
   if (gap.months >= 24) {
     out.push({
       tone: "warn",
-      title: `${(gap.months / 12).toFixed(1)} years without records`,
-      detail: `Nothing was registered between ${monthYear(gap.from)} and ${monthYear(gap.to)}. Ask the operator about that period.`,
+      title: t(lang, "{y} years without records", { y: (gap.months / 12).toFixed(1) }),
+      detail: t(lang, "Nothing was registered between {from} and {to}. Ask the operator about that period.", { from: monthYear(gap.from), to: monthYear(gap.to) }),
     });
   } else if (events.length > 1) {
-    out.push({ tone: "ok", title: "No long gaps in the history", detail: "No period of two years or more without a registered event." });
+    out.push({ tone: "ok", title: t(lang, "No long gaps in the history"), detail: t(lang, "No period of two years or more without a registered event.") });
   }
 
-  const handovers = events.filter((e) => e.event_type === "ownership_transfer");
+  const handovers = events.filter((e) => e.event_type === "ownership_transfer").length;
   const operators = new Set(events.map((e) => e.organisation.id)).size;
   out.push({
     tone: "info",
-    title: `${handovers.length} recorded handover${handovers.length === 1 ? "" : "s"} · ${operators} organisations involved`,
-    detail: "Each handover was submitted by the operator who held the battery at that time.",
+    title: t(lang, "{n} recorded handover(s) · {o} organisations involved", { n: handovers, o: operators }),
+    detail: t(lang, "Each handover was submitted by the operator who held the battery at that time."),
   });
 
   if (p.lineage.previous_passport) {
     out.push({
       tone: "info",
-      title: "This battery had a previous life",
-      detail: `Its first-life history, including assessments, is in passport ${p.lineage.previous_passport.passport_id}.`,
+      title: t(lang, "This battery had a previous life"),
+      detail: t(lang, "Its first-life history, including assessments, is in passport {id}.", { id: p.lineage.previous_passport.passport_id }),
     });
   }
   return out;

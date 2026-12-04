@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db, organisations } from "@/db";
 import { ORG_COOKIE, currentOrg } from "@/lib/server";
-import { addEventFor, createSecondLifeFor, errorMessage, registerBatteryFor } from "@/lib/service";
+import { addEventFor, createSecondLifeFor, errorMessage, registerBatteryFor, restoreFromRegistry, simulateTampering } from "@/lib/service";
 
 export type ActionState = { error?: string; ok?: string } | undefined;
 
@@ -47,4 +47,24 @@ export async function createSecondLife(_prev: ActionState, fd: FormData): Promis
   }
   revalidatePath("/", "layout");
   redirect(`/batteries/${id}`);
+}
+
+export async function demoTamper(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const ok = await simulateTampering(String(fd.get("battery_id") ?? ""));
+    revalidatePath("/", "layout");
+    return { ok };
+  } catch (e) {
+    return { error: errorMessage(e) };
+  }
+}
+
+export async function demoRestore(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const ok = await restoreFromRegistry(String(fd.get("battery_id") ?? ""));
+    revalidatePath("/", "layout");
+    return { ok };
+  } catch (e) {
+    return { error: errorMessage(e) };
+  }
 }

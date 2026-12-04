@@ -66,3 +66,26 @@ body {
     repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 9px),
     radial-gradient(circle at 85% 20%, rgba(120, 125, 255, 0.35), transparent 55%);
 }
+
+.capitalize-first::first-letter {
+  text-transform: uppercase;
+}
+
+@media print {
+  @page {
+    size: 110mm 72mm;
+    margin: 5mm;
+  }
+  .no-print {
+    display: none !important;
+  }
+  html,
+  body {
+    background: white;
+  }
+  .passport-band,
+  .label-sheet {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

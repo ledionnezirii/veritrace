@@ -15,6 +15,12 @@ A buyer scans a QR code, and their own browser recomputes each record's fingerpr
 - **Trusted handovers**: only the current operator can transfer the battery, and the full history moves with it.
 - **Passport lineage**: a second-life operator registers a *new* passport that references the original TAR, and the original is closed with a forward link.
 - **Verification in the browser**: `SHA-256(JCS(payload))` is compared with `getChecksum(version)` read directly from the TAR's smart contract, for the latest version and for every earlier one.
+- **Independent verifier** (`/verify`) rebuilds any passport using only the Compellio Registry (`/find`, version reads) and the chain. The VERITRACE database is not involved.
+- **Buyer checklist**: plain-language facts derived from the anchored record, such as assessment recency, evidence coverage, gaps in the history and handovers.
+- **Tamper-resistant writes**: before every new version the stored copy is checked against the on-chain checksum, so an altered database row can never be re-anchored as valid. Demo tools simulate tampering and restore from the Registry.
+- **Public passport in English and Albanian**: the language follows the phone's settings and can be switched with the EN | SQ toggle.
+- **Printable QR label** for the physical battery (`/label/<id>`).
+- **Public JSON API** for integrators: `GET /api/passports` and `GET /api/passports/<passport-id>`, which includes everything needed to verify the passport independently.
 
 Blockchain anchoring proves **integrity**: the record has not changed since it was registered. It does not prove the claim is true. The UI states this openly.
 
@@ -29,6 +35,9 @@ npm run setup                 # create tables + seed the 5 demo organisations
 npm run demo:journey          # optional: full demo scenario on the real Registry
 npm run dev                   # http://localhost:5016
 ```
+
+Other scripts: `npm run demo:fresh` (clean DB + demo data) and `npm run test:e2e` (drives every form in Chrome, 17 checks).
+Testnet: fund the wallet in `.env.testnet`, then run `./network.sh testnet`, restart `npm run dev`, and run `npm run demo:fresh`.
 
 Switch between the demo organisations with **Acting as** in the header. The QR code on each passport opens the public page `/p/<passport-id>` and uses your LAN IP, so a phone on the same Wi-Fi can scan it.
 

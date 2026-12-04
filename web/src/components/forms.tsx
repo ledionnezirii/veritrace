@@ -2,7 +2,7 @@
 
 import { useActionState, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { addEvent, createSecondLife, registerBattery, switchOrg, type ActionState } from "@/app/actions";
+import { addEvent, createSecondLife, demoRestore, demoTamper, registerBattery, switchOrg, type ActionState } from "@/app/actions";
 import { CHEMISTRIES, EVENTS, ROLE_LABELS, type EventType, type Org } from "@/lib/passport";
 
 export function SubmitButton({ children, pendingText = "Anchoring on-chain…" }: { children: React.ReactNode; pendingText?: string }) {
@@ -277,3 +277,28 @@ export function SecondLifeForm({ batteryId }: { batteryId: string }) {
   );
 }
 
+
+export function DemoTools({ batteryId }: { batteryId: string }) {
+  const [tamperState, tamper] = useActionState(demoTamper, undefined);
+  const [restoreState, restore] = useActionState(demoRestore, undefined);
+  const state = restoreState?.ok || restoreState?.error ? restoreState : tamperState;
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-ink-2">
+        Edits the copy of this passport in the VERITRACE database directly, bypassing the Registry, as an insider or attacker could. Watch the verification
+        panel turn red.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <form action={tamper}>
+          <input type="hidden" name="battery_id" value={batteryId} />
+          <button className="rounded-lg border border-bad/40 bg-bad-soft px-3 py-2 text-sm font-semibold text-bad hover:border-bad">Simulate database tampering</button>
+        </form>
+        <form action={restore}>
+          <input type="hidden" name="battery_id" value={batteryId} />
+          <button className="rounded-lg border border-line-2 bg-white px-3 py-2 text-sm font-semibold hover:border-ink">Restore from Registry</button>
+        </form>
+      </div>
+      <Msg state={state} />
+    </div>
+  );
+}

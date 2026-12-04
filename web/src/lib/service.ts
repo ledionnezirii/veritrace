@@ -19,7 +19,8 @@ import {
   type Org,
   type Passport,
 } from "./passport";
-import { RegistryError, registerTar, updateTar, type WriteResult } from "./registry";
+import { RegistryError, getTarVersion, onchainChecksum, registerTar, updateTar, type WriteResult } from "./registry";
+import { payloadChecksum, sameHash } from "./chain";
 import { ensureProfile } from "./profile";
 
 const UPLOAD_DIR = path.join(process.cwd(), "uploads");
@@ -99,6 +100,19 @@ async function recordVersion(batteryId: string, tar: WriteResult, summary: strin
     summary,
     orgId,
   });
+}
+
+/**
+ * Before building a new version on top of our stored copy, prove that copy is exactly the
+ * anchored one. Otherwise a tampered database row would be re-anchored as a "valid" version.
+ */
+async function assertIntact(row: typeof batteries.$inferSelect): Promise<void> {
+  const anchored = await onchainChecksum(row.tarId, row.currentVersion);
+  if (!sameHash(payloadChecksum(row.payload), anchored)) {
+    throw new UserError(
+      "Refused: the stored passport no longer matches its anchored version on-chain (possible tampering). Restore it from the Registry first.",
+    );
+  }
 }
 
 /** Registers a new battery passport (TAR v1). Returns the battery id. */
@@ -185,6 +199,7 @@ export async function registerBatteryFor(org: Org, fd: FormData): Promise<string
 export async function addEventFor(org: Org, fd: FormData): Promise<string> {
   const [row] = await db.select().from(batteries).where(eq(batteries.id, str(fd, "battery_id", 64)));
   if (!row) throw new UserError("Battery not found.");
+  await assertIntact(row);
   const passport = row.payload as Passport;
 
   const type = str(fd, "event_type", 40) as EventType;
@@ -265,6 +280,7 @@ export async function addEventFor(org: Org, fd: FormData): Promise<string> {
 export async function createSecondLifeFor(org: Org, fd: FormData): Promise<string> {
   const [row] = await db.select().from(batteries).where(eq(batteries.id, str(fd, "battery_id", 64)));
   if (!row) throw new UserError("Battery not found.");
+  await assertIntact(row);
   const original = row.payload as Passport;
   if (org.role !== "second_life" || !["assessed", "removed"].includes(original.status)) {
     throw new UserError("Only a second-life operator can repurpose a removed or assessed battery.");
@@ -356,4 +372,47 @@ export async function createSecondLifeFor(org: Org, fd: FormData): Promise<strin
     .where(eq(batteries.id, row.id));
   await recordVersion(row.id, tarOld, "Repurposed: successor passport linked", org.id);
   return newId;
+}
+
+// ---------------------------------------------------------------------------
+// Demo tools: show what verification catches. Never used by the normal flow.
+
+export const DEMO_TOOLS = process.env.DEMO_TOOLS !== "off";
+
+/** Edits our database copy directly (bypassing the Registry), like an insider or attacker would. */
+export async function simulateTampering(batteryId: string): Promise<string> {
+  if (!DEMO_TOOLS) throw new UserError("Demo tools are disabled.");
+  const [row] = await db.select().from(batteries).where(eq(batteries.id, batteryId));
+  if (!row) throw new UserError("Battery not found.");
+  const p = row.payload as Passport;
+  const events = [...p.lifecycle_events];
+  const i = events.map((e) => e.event_type).lastIndexOf("health_assessment");
+  let change: string;
+  let tampered: Passport;
+  if (i >= 0 && typeof events[i].data?.soh_percent === "number") {
+    const before = events[i].data!.soh_percent as number;
+    const after = Math.min(99, before + 14);
+    events[i] = { ...events[i], data: { ...events[i].data, soh_percent: after } };
+    tampered = { ...p, lifecycle_events: events };
+    change = `State of Health raised from ${before}% to ${after}%`;
+  } else {
+    const before = p.battery.nominal_capacity_kwh;
+    tampered = { ...p, battery: { ...p.battery, nominal_capacity_kwh: before + 15 } };
+    change = `Nominal capacity raised from ${before} to ${before + 15} kWh`;
+  }
+  await db.update(batteries).set({ payload: tampered }).where(eq(batteries.id, row.id));
+  return `Database copy altered: ${change}. The Registry and the chain were not touched.`;
+}
+
+/** Replaces our database copy with the record held by the Registry, after checking its checksum. */
+export async function restoreFromRegistry(batteryId: string): Promise<string> {
+  const [row] = await db.select().from(batteries).where(eq(batteries.id, batteryId));
+  if (!row) throw new UserError("Battery not found.");
+  const tar = await getTarVersion(row.tarId, row.currentVersion);
+  if (!tar) throw new UserError("The Registry has no record for this version.");
+  if (!sameHash(payloadChecksum(tar.data), await onchainChecksum(row.tarId, row.currentVersion))) {
+    throw new UserError("The Registry record does not match the on-chain checksum; not restoring.");
+  }
+  await db.update(batteries).set({ payload: tar.data }).where(eq(batteries.id, row.id));
+  return `Restored version ${tar.version} from the Compellio Registry.`;
 }

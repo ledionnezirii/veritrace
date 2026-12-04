@@ -4,6 +4,7 @@
 // compares it with the checksum held by the TAR's smart contract on-chain.
 import { useCallback, useEffect, useState } from "react";
 import { createPublicClient, http, sha256 } from "viem";
+import { LOCALE, t, type Lang } from "@/lib/i18n";
 import { CHAIN_NAMES, EXPLORERS, parseTarId, payloadChecksum, sameHash, shortHash, tarAbi } from "@/lib/chain";
 
 type Check = { label: string; detail: string; ok: boolean | null };
@@ -33,7 +34,7 @@ async function readRegistry(tarId: string, version: number): Promise<{ data: unk
   return res.json();
 }
 
-async function verifyVersion(tarId: string, version: number, displayed: unknown): Promise<{ checks: Check[]; onchain: string | null }> {
+async function verifyVersion(tarId: string, version: number, displayed: unknown, lang: Lang): Promise<{ checks: Check[]; onchain: string | null }> {
   const [chain, reg] = await Promise.all([readOnchain(tarId, version), readRegistry(tarId, version)]);
   const regHash = payloadChecksum(reg.data);
   const pageHash = payloadChecksum(displayed);
@@ -41,17 +42,17 @@ async function verifyVersion(tarId: string, version: number, displayed: unknown)
     onchain: chain.checksum,
     checks: [
       {
-        label: `Version ${version} is anchored on-chain`,
-        detail: `Contract holds ${chain.total} version${chain.total === 1 ? "" : "s"}`,
+        label: t(lang, "Version {v} is anchored on-chain", { v: version }),
+        detail: t(lang, "Contract holds {n} version(s)", { n: chain.total }),
         ok: chain.total === version && !!chain.checksum,
       },
       {
-        label: "Registry record matches the on-chain fingerprint",
+        label: t(lang, "Registry record matches the on-chain fingerprint"),
         detail: `SHA-256(JCS(record)) = ${shortHash(regHash)}`,
         ok: sameHash(regHash, chain.checksum),
       },
       {
-        label: "Data shown on this page matches the on-chain fingerprint",
+        label: t(lang, "Data shown on this page matches the on-chain fingerprint"),
         detail: `SHA-256(JCS(page data)) = ${shortHash(pageHash)}`,
         ok: sameHash(pageHash, chain.checksum),
       },
@@ -59,7 +60,19 @@ async function verifyVersion(tarId: string, version: number, displayed: unknown)
   };
 }
 
-export function VerifyPanel({ tarId, version, displayed, compact = false }: { tarId: string; version: number; displayed: unknown; compact?: boolean }) {
+export function VerifyPanel({
+  tarId,
+  version,
+  displayed,
+  compact = false,
+  lang = "en",
+}: {
+  tarId: string;
+  version: number;
+  displayed: unknown;
+  compact?: boolean;
+  lang?: Lang;
+}) {
   const [checks, setChecks] = useState<Check[] | null>(null);
   const [onchain, setOnchain] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -68,7 +81,7 @@ export function VerifyPanel({ tarId, version, displayed, compact = false }: { ta
 
   const start = useCallback(
     () =>
-      verifyVersion(tarId, version, displayed).then(
+      verifyVersion(tarId, version, displayed, lang).then(
         (r) => {
           setChecks(r.checks);
           setOnchain(r.onchain);
@@ -81,7 +94,7 @@ export function VerifyPanel({ tarId, version, displayed, compact = false }: { ta
           setRunning(false);
         },
       ),
-    [tarId, version, displayed],
+    [tarId, version, displayed, lang],
   );
 
   useEffect(() => {
@@ -113,21 +126,21 @@ export function VerifyPanel({ tarId, version, displayed, compact = false }: { ta
           </span>
           <div>
             <div className={`font-semibold ${tone === "ok" ? "text-ok" : tone === "bad" ? "text-bad" : ""}`}>
-              {running && !checks ? "Verifying on-chain…" : tone === "ok" ? "Verified: record unchanged since anchoring" : tone === "bad" ? "Integrity check failed" : "Not verified yet"}
+              {t(lang, running && !checks ? "Verifying on-chain…" : tone === "ok" ? "Verified: record unchanged since anchoring" : tone === "bad" ? "Integrity check failed" : "Not verified yet")}
             </div>
             <div className="text-xs text-ink-2">
-              {CHAIN_NAMES[chainId] ?? `Chain ${chainId}`} · version {version}
+              {t(lang, CHAIN_NAMES[chainId] ?? `Chain ${chainId}`)} · {t(lang, "version")} {version}
             </div>
           </div>
         </div>
         <button
           onClick={rerun}
           disabled={running} className="shrink-0 rounded-lg border border-line-2 bg-white px-3 py-1.5 text-xs font-semibold hover:border-ink disabled:opacity-50">
-          Re-verify
+          {t(lang, "Re-verify")}
         </button>
       </div>
 
-      {error && <p className="mt-3 text-sm text-bad">Could not complete verification: {error}</p>}
+      {error && <p className="mt-3 text-sm text-bad">{t(lang, "Could not complete verification:")} {error}</p>}
 
       {checks && (
         <ul className="mt-4 space-y-2">
@@ -146,11 +159,13 @@ export function VerifyPanel({ tarId, version, displayed, compact = false }: { ta
       {!compact && (
         <dl className="mt-4 grid gap-2 border-t border-black/5 pt-3 text-xs">
           <div>
-            <dt className="label">On-chain checksum (getChecksum({version - 1}))</dt>
+            <dt className="label">
+              {t(lang, "On-chain checksum")} (getChecksum({version - 1}))
+            </dt>
             <dd className="hash">{onchain ?? "…"}</dd>
           </div>
           <div>
-            <dt className="label">TAR contract</dt>
+            <dt className="label">{t(lang, "TAR contract")}</dt>
             <dd className="hash">
               {EXPLORERS[chainId] ? (
                 <a className="underline" href={`${EXPLORERS[chainId]}/address/${address}`} target="_blank" rel="noreferrer">
@@ -164,8 +179,10 @@ export function VerifyPanel({ tarId, version, displayed, compact = false }: { ta
         </dl>
       )}
       <p className="mt-3 text-[0.7rem] leading-relaxed text-ink-2/80">
-        Integrity, not truth: a match proves the record has not been altered since it was anchored. Whether each claim is accurate
-        depends on who submitted it and the evidence attached.
+        {t(
+          lang,
+          "Integrity, not truth: a match proves the record has not been altered since it was anchored. Whether each claim is accurate depends on who submitted it and the evidence attached.",
+        )}
       </p>
     </div>
   );
@@ -173,7 +190,7 @@ export function VerifyPanel({ tarId, version, displayed, compact = false }: { ta
 
 type VersionRow = { version: number; summary: string; orgName: string; createdAt: string; checksum: string };
 
-export function VersionHistory({ tarId, rows }: { tarId: string; rows: VersionRow[] }) {
+export function VersionHistory({ tarId, rows, lang = "en" }: { tarId: string; rows: VersionRow[]; lang?: Lang }) {
   const [state, setState] = useState<Record<number, { ok: boolean; json?: string } | "loading">>({});
   const [open, setOpen] = useState<number | null>(null);
 
@@ -195,19 +212,19 @@ export function VersionHistory({ tarId, rows }: { tarId: string; rows: VersionRo
           <li key={r.version} className="px-5 py-3">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="rounded-md bg-ink px-1.5 py-0.5 font-mono text-xs text-white">v{r.version}</span>
-              <span className="text-sm font-medium">{r.summary}</span>
-              <span className="text-xs text-muted">
-                {r.orgName} · {new Date(r.createdAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
+              <span className="text-sm font-medium">{t(lang, r.summary)}</span>
+              <span className="text-xs text-muted" suppressHydrationWarning>
+                {r.orgName} · {new Date(r.createdAt).toLocaleString(LOCALE[lang], { dateStyle: "medium", timeStyle: "short" })}
               </span>
               <span className="ml-auto flex items-center gap-2">
                 {st && st !== "loading" && (
-                  <span className={`text-xs font-semibold ${st.ok ? "text-ok" : "text-bad"}`}>{st.ok ? "✓ matches chain" : "✗ mismatch"}</span>
+                  <span className={`text-xs font-semibold ${st.ok ? "text-ok" : "text-bad"}`}>{t(lang, st.ok ? "✓ matches chain" : "✗ mismatch")}</span>
                 )}
                 <button
                   onClick={() => (st && st !== "loading" ? setOpen(open === r.version ? null : r.version) : verify(r.version))}
                   className="rounded-md border border-line-2 px-2 py-1 text-xs font-semibold hover:border-ink"
                 >
-                  {st === "loading" ? "…" : st ? (open === r.version ? "Hide record" : "View record") : "Verify"}
+                  {st === "loading" ? "…" : t(lang, st ? (open === r.version ? "Hide record" : "View record") : "Verify")}
                 </button>
               </span>
             </div>
@@ -222,7 +239,7 @@ export function VersionHistory({ tarId, rows }: { tarId: string; rows: VersionRo
   );
 }
 
-export function EvidenceCheck({ expected, filename }: { expected: string; filename: string }) {
+export function EvidenceCheck({ expected, filename, lang = "en" }: { expected: string; filename: string; lang?: Lang }) {
   const [result, setResult] = useState<{ ok: boolean; hash: string; name: string } | null>(null);
   const [drag, setDrag] = useState(false);
 
@@ -247,13 +264,13 @@ export function EvidenceCheck({ expected, filename }: { expected: string; filena
       className={`mt-2 rounded-lg border border-dashed p-2.5 text-xs transition ${drag ? "border-brand bg-brand-soft" : "border-line-2"}`}
     >
       <label className="flex cursor-pointer flex-wrap items-center gap-2">
-        <span className="font-semibold text-brand">Check a copy of “{filename}”</span>
-        <span className="text-muted">drop the file here or tap to choose; it is hashed on your device, not uploaded</span>
+        <span className="font-semibold text-brand">{t(lang, "Check a copy of “{f}”", { f: filename })}</span>
+        <span className="text-muted">{t(lang, "drop the file here or tap to choose; it is hashed on your device, not uploaded")}</span>
         <input type="file" className="hidden" onChange={(e) => e.target.files?.[0] && check(e.target.files[0])} />
       </label>
       {result && (
         <div className={`mt-2 font-medium ${result.ok ? "text-ok" : "text-bad"}`}>
-          {result.ok ? "✓ Identical to the anchored evidence" : "✗ Different file: fingerprint does not match the anchored evidence"}
+          {t(lang, result.ok ? "✓ Identical to the anchored evidence" : "✗ Different file: fingerprint does not match the anchored evidence")}
           <span className="hash block font-normal text-ink-2">{result.hash}</span>
         </div>
       )}

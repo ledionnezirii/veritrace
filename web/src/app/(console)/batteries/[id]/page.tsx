@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { EventForm, SecondLifeForm } from "@/components/forms";
+import { DemoTools, EventForm, SecondLifeForm } from "@/components/forms";
+import { DEMO_TOOLS } from "@/lib/service";
 import { Insights, Lineage, Specs, Timeline } from "@/components/passport-view";
 import { Card, CardHeader, Spec, StatusBadge } from "@/components/ui";
 import { VerifyPanel, VersionHistory } from "@/components/verify";
@@ -54,10 +55,15 @@ export default async function BatteryPage({ params }: PageProps<"/batteries/[id]
             </div>
             <div className="hash mt-4 text-white/55">{row.tarId}</div>
           </div>
-          <a href={publicUrl} target="_blank" className="shrink-0 self-start rounded-xl bg-white p-2 text-center sm:self-center">
-            <div className="h-36 w-36" dangerouslySetInnerHTML={{ __html: qr }} />
-            <div className="pb-1 text-[0.65rem] font-semibold text-ink">Scan for public passport</div>
-          </a>
+          <div className="flex shrink-0 flex-col items-center gap-2 self-start sm:self-center">
+            <a href={publicUrl} target="_blank" className="rounded-xl bg-white p-2 text-center">
+              <div className="h-36 w-36" dangerouslySetInnerHTML={{ __html: qr }} />
+              <div className="pb-1 text-[0.65rem] font-semibold text-ink">Scan for public passport</div>
+            </a>
+            <Link href={`/label/${row.id}`} target="_blank" className="text-xs text-white/70 underline hover:text-white">
+              Print battery label
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -116,6 +122,15 @@ export default async function BatteryPage({ params }: PageProps<"/batteries/[id]
               {p.status === "repurposed" || p.status === "recycled"
                 ? "This passport is closed. Its history remains readable and verifiable."
                 : `${org.name} has no lifecycle events to submit at this stage. Switch organisation in the header.`}
+            </Card>
+          )}
+
+          {DEMO_TOOLS && (
+            <Card className="border-dashed">
+              <CardHeader title="Demo tools" hint="For demonstrations only" />
+              <div className="p-5">
+                <DemoTools batteryId={row.id} />
+              </div>
             </Card>
           )}
 

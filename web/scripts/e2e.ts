@@ -33,6 +33,13 @@ async function recordEvent(page: Page, type: string, fill: Record<string, string
   await page.getByText(/✓ Recorded ".*" as version \d+/).waitFor({ timeout: 30_000 });
 }
 
+async function recordEventExpectError(page: Page, type: string, description: string, error: string) {
+  await page.selectOption("select[name=event_type]", type);
+  await page.locator("form:has(select[name=event_type]) [name=description]").fill(description);
+  await page.getByRole("button", { name: "Record event as new TAR version" }).click();
+  await page.getByText(error).waitFor({ timeout: 30_000 });
+}
+
 async function expectVerified(page: Page) {
   await page.getByText("Verified: record unchanged since anchoring").first().waitFor({ timeout: 30_000 });
 }
@@ -116,6 +123,35 @@ async function main() {
     await check("Earlier versions verify against the chain", async () => {
       await page.getByRole("button", { name: "Verify" }).last().click();
       await page.getByText("✓ matches chain").first().waitFor();
+    });
+    await check("Tampering with the database turns verification red", async () => {
+      await page.goto(successorUrl);
+      await expectVerified(page);
+      await page.getByRole("button", { name: "Simulate database tampering" }).click();
+      await page.getByText("Database copy altered").waitFor();
+      await page.getByText("Integrity check failed").first().waitFor({ timeout: 30_000 });
+    });
+    await check("A tampered passport cannot be re-anchored by a new event", async () => {
+      await recordEventExpectError(page, "maintenance", "E2E maintenance on tampered data.", "Refused: the stored passport no longer matches");
+    });
+    await check("Restore from Registry brings back the anchored record", async () => {
+      await page.getByRole("button", { name: "Restore from Registry" }).click();
+      await page.getByText(/Restored version \d+ from the Compellio Registry/).waitFor();
+      await expectVerified(page);
+    });
+    await check("Printable label and JSON API respond", async () => {
+      const id = successorUrl.split("/").pop();
+      const label = await page.request.get(`${BASE}/label/${id}`);
+      if (!label.ok() || !(await label.text()).includes("Scan to view")) throw new Error("label page failed");
+      const list = await (await page.request.get(`${BASE}/api/passports`)).json();
+      const one = await (await page.request.get(list.passports[0].url.replace(/^https?:\/\/[^/]+/, BASE))).json();
+      if (!one.tar_id || !one.passport || !one.verification?.contract) throw new Error("JSON API incomplete");
+    });
+    await check("Public passport in Albanian verifies", async () => {
+      const publicUrl = await page.locator("a:has-text('Scan for public passport')").getAttribute("href");
+      await page.goto(publicUrl!.replace(/^https?:\/\/[^/]+/, BASE) + "?lang=sq");
+      await page.getByText("E verifikuar: regjistrimi s'ka ndryshuar që nga ankorimi").waitFor({ timeout: 30_000 });
+      await page.getByText("Lista e kontrollit për blerësin").waitFor();
     });
     if (errors.length) throw new Error(`Browser errors: ${errors.join(" | ")}`);
     console.log(`\nAll ${passed} checks passed. Successor passport: ${successorUrl}`);

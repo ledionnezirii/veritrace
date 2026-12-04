@@ -90,3 +90,9 @@ export async function getTarVersion(tarId: string, version: number): Promise<Tar
   if (!res.ok) throw new RegistryError(`Registry GET failed: HTTP ${res.status}`);
   return (await res.json()) as TarRecord;
 }
+
+/** Checksum the TAR contract holds for an API version (1-based), read from the chain. */
+export async function onchainChecksum(tarId: string, version: number): Promise<string> {
+  const { address } = parseTarId(tarId);
+  return chain.readContract({ address, abi: tarAbi, functionName: "getChecksum", args: [BigInt(version - 1)] });
+}
