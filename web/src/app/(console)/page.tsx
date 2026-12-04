@@ -108,7 +108,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
               name="q"
               defaultValue={q}
               placeholder="Search passport ID, model, operator, TAR…"
-              className="input min-w-0 flex-1 basis-56 !py-1.5"
+              className="input min-w-0 flex-1 basis-48 !py-1.5"
             />
             <select
               name="status"
@@ -130,7 +130,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
                 value="1"
                 defaultChecked={mine}
               />{" "}
-              Operated by {org.name}
+              Operated by us
             </label>
             <button className="rounded-lg bg-ink px-3 py-1.5 font-semibold text-white hover:bg-ink-2">
               Filter
@@ -189,8 +189,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
                           </Link>
                         </td>
                         <td className="px-5 py-3">
-                          {r.payload.battery.chemistry} ·{" "}
-                          {r.payload.battery.nominal_capacity_kwh} kWh
+                          {r.payload.battery.nominal_capacity_kwh} kWh {r.payload.battery.chemistry}
                           <div className="text-xs text-muted">
                             {r.payload.current_application}
                           </div>
