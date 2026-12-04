@@ -25,7 +25,7 @@ export default async function LabelPage({ params }: PageProps<"/label/[id]">) {
   ];
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-paper p-6 print:bg-white print:p-0">
+    <div className="label-page flex min-h-screen flex-col items-center justify-center gap-6 bg-paper p-6 print:block print:min-h-0 print:bg-white print:p-0">
       <div className="no-print flex items-center gap-3 text-sm text-ink-2">
         <span>Battery label · 100 × 62 mm</span>
         <PrintButton />
