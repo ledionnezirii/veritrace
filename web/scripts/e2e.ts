@@ -153,7 +153,7 @@ async function main() {
       await page.getByText("E verifikuar: regjistrimi s'ka ndryshuar që nga ankorimi").waitFor({ timeout: 30_000 });
       await page.getByText("Lista e kontrollit për blerësin").waitFor();
     });
-    await check("Plain-language story, inherited health and listing badge", async () => {
+    await check("Plain-language story, inherited health, listing badge and certificate", async () => {
       // The successor passport has no assessment of its own: health comes from the first-life record.
       await page.getByText("Historia e saj shkurt").waitFor();
       await page.getByText("Para jetës së dytë, Lumi Battery Lab mati 81% të shëndetit origjinal.").waitFor();
@@ -162,6 +162,8 @@ async function main() {
       const badge = await page.request.get(`${BASE}/badge/${encodeURIComponent(pid)}`);
       const svg = await badge.text();
       if (!badge.headers()["content-type"]?.includes("image/svg+xml") || !svg.includes("Battery health 81%")) throw new Error("badge missing health");
+      const cert = await (await page.request.get(`${BASE}/certificate/${encodeURIComponent(pid)}?lang=en`)).text();
+      if (!cert.includes("Battery Health Certificate") || !cert.includes(pid)) throw new Error("certificate page incomplete");
     });
     await check("Buyer requests an independent test from the public page", async () => {
       // Health came from the first life, so the public page offers a fresh test.

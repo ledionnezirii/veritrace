@@ -278,3 +278,48 @@ export function EvidenceCheck({ expected, filename, lang = "en" }: { expected: s
   );
 }
 
+
+/**
+ * Round seal for the certificate. It runs the same three checks as VerifyPanel when the page
+ * opens, so a printed or saved copy shows the result of the check made at that moment.
+ */
+export function LiveSeal({ tarId, version, displayed, lang = "en" }: { tarId: string; version: number; displayed: unknown; lang?: Lang }) {
+  const [state, setState] = useState<{ ok: boolean | null; at: string | null }>({ ok: null, at: null });
+  const { chainId } = parseTarId(tarId);
+
+  useEffect(() => {
+    verifyVersion(tarId, version, displayed, lang).then(
+      (r) => setState({ ok: r.checks.every((c) => c.ok), at: new Date().toISOString() }),
+      () => setState({ ok: false, at: new Date().toISOString() }),
+    );
+  }, [tarId, version, displayed, lang]);
+
+  const ring = state.ok === null ? "border-line-2 text-muted" : state.ok ? "border-ok text-ok" : "border-bad text-bad";
+  return (
+    <div className="flex items-center gap-3">
+      <div className={`print-exact grid h-24 w-24 shrink-0 place-items-center rounded-full border-[3px] border-double ${ring}`}>
+        <div className="text-center leading-tight">
+          <div className="text-2xl font-bold">{state.ok === null ? "…" : state.ok ? "✓" : "✗"}</div>
+          <div className="px-1 text-[0.55rem] font-bold uppercase tracking-wider">
+            {state.ok === null ? t(lang, "Checking") : state.ok ? t(lang, "Verified") : t(lang, "Mismatch")}
+          </div>
+        </div>
+      </div>
+      <div className="text-xs text-ink-2">
+        <div className="font-semibold text-ink">
+          {state.ok === null
+            ? t(lang, "Checking the blockchain…")
+            : state.ok
+              ? t(lang, "Matches the record anchored on-chain")
+              : t(lang, "Does NOT match the anchored record")}
+        </div>
+        <div>{t(lang, CHAIN_NAMES[chainId] ?? `Chain ${chainId}`)}</div>
+        {state.at && (
+          <div suppressHydrationWarning>
+            {t(lang, "Checked by this device on {d}", { d: new Date(state.at).toLocaleString(LOCALE[lang], { dateStyle: "medium", timeStyle: "short" }) })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

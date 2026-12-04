@@ -259,6 +259,35 @@ const SQ: Record<string, string> = {
   "Add an email address or phone number.": "Shkruaj një adresë emaili ose numër telefoni.",
   "You already have an open request for this battery.": "Ke tashmë një kërkesë të hapur për këtë bateri.",
 
+  // Certificate
+  Status: "Statusi",
+  "Current operator": "Operatori aktual",
+  "Recorded events": "Ngjarje të regjistruara",
+  "Independent tests": "Teste të pavarura",
+  "Organisations involved": "Organizata të përfshira",
+  Handovers: "Dorëzime",
+  "Back to the passport": "Kthehu te pasaporta",
+  "Print / save as PDF": "Printo / ruaje si PDF",
+  "Digital battery passport": "Pasaportë digjitale e baterisë",
+  "Battery Health Certificate": "Certifikata e shëndetit të baterisë",
+  "Issued from the anchored passport record. Scan the code to see the latest version.":
+    "Lëshuar nga regjistrimi i ankoruar i pasaportës. Skano kodin për të parë versionin më të fundit.",
+  "Passport ID": "ID e pasaportës",
+  "Scan to verify": "Skano për ta verifikuar",
+  "Record (Compellio TAR) · version": "Regjistrimi (Compellio TAR) · versioni",
+  "Fingerprint (SHA-256) held by the contract": "Gjurma (SHA-256) e ruajtur në kontratë",
+  "Generated on {d} from passport version {v}. The passport behind the QR code is always the latest version and may contain newer events.":
+    "Krijuar më {d} nga versioni {v} i pasaportës. Pasaporta pas kodit QR është gjithmonë versioni më i fundit dhe mund të ketë ngjarje më të reja.",
+  Checking: "Duke kontrolluar",
+  Verified: "E verifikuar",
+  Mismatch: "Mospërputhje",
+  "Checking the blockchain…": "Duke kontrolluar blockchain-in…",
+  "Matches the record anchored on-chain": "Përputhet me regjistrimin e ankoruar në blockchain",
+  "Does NOT match the anchored record": "NUK përputhet me regjistrimin e ankoruar",
+  "Checked by this device on {d}": "Kontrolluar nga kjo pajisje më {d}",
+  "Health certificate": "Certifikata e shëndetit",
+  "both lives": "të dyja jetët",
+
   // Sharing and listing badge
   "Battery health {s}%": "Shëndeti i baterisë {s}%",
   "Independent lab": "Laborator i pavarur",

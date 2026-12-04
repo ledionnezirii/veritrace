@@ -76,6 +76,9 @@ export default async function BatteryPage({ params }: PageProps<"/batteries/[id]
             <Link href={`/label/${row.id}`} target="_blank" className="text-xs text-white/70 underline hover:text-white">
               Print battery label
             </Link>
+            <Link href={`/certificate/${encodeURIComponent(p.passport_id)}`} target="_blank" className="text-xs text-white/70 underline hover:text-white">
+              Health certificate (PDF)
+            </Link>
           </div>
         </div>
       </div>

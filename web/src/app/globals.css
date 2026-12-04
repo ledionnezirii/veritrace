@@ -71,11 +71,27 @@ body {
   text-transform: uppercase;
 }
 
+/* Certificate frame: double rule with a fine inner line, like printed security documents */
+.cert-frame {
+  border: 1.5px solid var(--color-ink);
+  outline: 1px solid var(--color-line-2);
+  outline-offset: -7px;
+}
+
+@page {
+  size: A4;
+  margin: 10mm;
+}
+/* The battery label prints on its own small page size */
+@page label {
+  size: 110mm 72mm;
+  margin: 5mm;
+}
+.label-sheet {
+  page: label;
+}
+
 @media print {
-  @page {
-    size: 110mm 72mm;
-    margin: 5mm;
-  }
   .no-print {
     display: none !important;
   }
@@ -83,8 +99,14 @@ body {
   body {
     background: white;
   }
+  /* Fit the certificate on one A4 page */
+  .cert-frame {
+    zoom: 0.9;
+  }
   .passport-band,
-  .label-sheet {
+  .label-sheet,
+  .print-exact,
+  .cert-frame {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }

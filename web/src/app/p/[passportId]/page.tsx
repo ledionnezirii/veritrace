@@ -70,13 +70,21 @@ export default async function PublicPassport({ params, searchParams }: PageProps
               <StatusBadge status={p.status} lang={lang} />
               {p.battery.chemistry} · {p.battery.nominal_capacity_kwh} kWh · {p.battery.manufacturer.name}
             </div>
+          <div className="no-print mt-4 flex flex-col gap-2 sm:flex-row">
             <ShareButton
               url={`${base}/p/${encodeURIComponent(p.passport_id)}?lang=${lang}`}
               title={L("Battery passport {id}: health, history and on-chain proof", { id: p.passport_id })}
               label={`↗ ${L("Share with a buyer")}`}
               copiedLabel={L("Link copied")}
-              className="no-print mt-4 w-full rounded-xl border border-line-2 bg-white px-4 py-2.5 text-sm font-semibold hover:border-ink sm:w-auto"
+              className="w-full rounded-xl border border-line-2 bg-white px-4 py-2.5 text-sm font-semibold hover:border-ink sm:w-auto"
             />
+            <Link
+              href={`/certificate/${encodeURIComponent(p.passport_id)}?lang=${lang}`}
+              className="w-full rounded-xl bg-ink px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-brand sm:w-auto"
+            >
+              📄 {L("Health certificate")}
+            </Link>
+          </div>
           </div>
           <div className="grid grid-cols-3 divide-x divide-line border-t border-line text-center">
             <div className="p-3">
