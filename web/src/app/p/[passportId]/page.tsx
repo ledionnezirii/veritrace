@@ -3,13 +3,15 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { AtAGlance, Insights, Lineage, Specs, Timeline } from "@/components/passport-view";
+import { RequestTestForm } from "@/components/request-test";
 import { ShareButton } from "@/components/share-button";
 import { Card, CardHeader, DemoBanner, Logo, StatusBadge } from "@/components/ui";
 import { VerifyPanel, VersionHistory } from "@/components/verify";
-import { LANGS, pickLang, t } from "@/lib/i18n";
+import { LANGS, fmtDate, pickLang, t } from "@/lib/i18n";
 import { publicBaseUrl } from "@/lib/server";
-import { healthReading } from "@/lib/story";
-import { getBatteryByPassport, getVersions } from "@/lib/queries";
+import { healthReading, needsFreshTest } from "@/lib/story";
+import { getBatteryByPassport, getVersions, listLabs, openRequestsPublic } from "@/lib/queries";
+import { TESTABLE } from "@/lib/service";
 
 export async function generateMetadata({ params }: PageProps<"/p/[passportId]">): Promise<Metadata> {
   const { passportId } = await params;
@@ -24,13 +26,18 @@ export default async function PublicPassport({ params, searchParams }: PageProps
   const row = await getBatteryByPassport(decodeURIComponent(passportId));
   if (!row) notFound();
   const p = row.payload;
-  const [versions, previousRow, base] = await Promise.all([
+  const [versions, previousRow, base, labs, pending] = await Promise.all([
     getVersions(row.id),
     p.lineage.previous_passport ? getBatteryByPassport(p.lineage.previous_passport.passport_id) : null,
     publicBaseUrl(),
+    listLabs(),
+    openRequestsPublic(row.id),
   ]);
   const previous = previousRow?.payload ?? null;
-  const soh = healthReading(p, previous)?.event;
+  const reading = healthReading(p, previous);
+  const soh = reading?.event;
+  // Offer a test when there is no recent independent result for this battery in its current life.
+  const canRequest = (TESTABLE as readonly string[]).includes(p.status) && needsFreshTest(reading) && labs.length > 0;
   const third = p.lifecycle_events.filter((e) => e.claim_type === "third_party_assessment").length;
   const orgs = new Set(p.lifecycle_events.map((e) => e.organisation.id)).size;
   const here = (pid: string) => `/p/${encodeURIComponent(pid)}?lang=${lang}`;
@@ -92,8 +99,30 @@ export default async function PublicPassport({ params, searchParams }: PageProps
 
         <Card>
           <CardHeader title={L("In short")} hint={L("Health and history in plain words")} />
-          <AtAGlance p={p} previous={previous} lang={lang} />
+          <AtAGlance p={p} previous={previous} lang={lang} requestHref={canRequest ? "#request-test" : undefined} />
         </Card>
+
+        {(canRequest || pending.length > 0) && (
+          <Card id="request-test" className="overflow-hidden">
+            <CardHeader
+              title={L("Want certainty before you buy?")}
+              hint={L("Ask an independent lab to test this battery. The result is added to this passport and anchored on-chain, so you can check it yourself.")}
+            />
+            <div className="space-y-4 p-5">
+              {pending.length > 0 && (
+                <ul className="space-y-1.5">
+                  {pending.map((r, i) => (
+                    <li key={i} className="flex items-center gap-2 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">
+                      <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-warn" aria-hidden />
+                      {L("Test requested from {lab} on {d}, waiting for the result", { lab: r.labName, d: fmtDate(lang, r.createdAt.toISOString()) })}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {canRequest && <RequestTestForm passportId={p.passport_id} labs={labs} lang={lang} />}
+            </div>
+          </Card>
+        )}
 
         <VerifyPanel tarId={row.tarId} version={row.currentVersion} displayed={p} lang={lang} />
         <Link

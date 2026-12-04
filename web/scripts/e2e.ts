@@ -163,6 +163,29 @@ async function main() {
       const svg = await badge.text();
       if (!badge.headers()["content-type"]?.includes("image/svg+xml") || !svg.includes("Battery health 81%")) throw new Error("badge missing health");
     });
+    await check("Buyer requests an independent test from the public page", async () => {
+      // Health came from the first life, so the public page offers a fresh test.
+      const form = page.locator("#request-test form");
+      await form.locator("select[name=lab]").selectOption("lumi-lab");
+      await form.locator("[name=name]").fill("E2E Buyer");
+      await form.locator("[name=contact]").fill(`e2e-${Date.now()}@example.com`);
+      await form.getByRole("button", { name: "Dërgo kërkesën" }).click();
+      await page.getByText("Kërkesa iu dërgua Lumi Battery Lab").waitFor({ timeout: 20_000 });
+      await page.reload();
+      await page.getByText(/Testi u kërkua te Lumi Battery Lab/).first().waitFor();
+    });
+    await check("Lab sees the request, records the test, and the request closes", async () => {
+      await page.goto(BASE);
+      await actAs(page, "lumi-lab", "Lumi Battery Lab");
+      await page.getByText("E2E Buyer").first().waitFor();
+      await page.goto(successorUrl);
+      await page.getByText("Open buyer test requests").waitFor();
+      await recordEvent(page, "health_assessment", { soh_percent: "79", description: "E2E second-life check requested by a buyer." }, REPORT);
+      await page.getByText("Closed 1 buyer test request.").waitFor();
+      // A test does not change what the battery is doing: it stays in its second life.
+      await page.getByText("In second life").first().waitFor();
+      await expectVerified(page);
+    });
     if (errors.length) throw new Error(`Browser errors: ${errors.join(" | ")}`);
     console.log(`\nAll ${passed} checks passed. Successor passport: ${successorUrl}`);
   } catch (e) {

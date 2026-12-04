@@ -1,7 +1,7 @@
-import { desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import QRCode from "qrcode";
-import { batteries, db, organisations, tarVersions } from "@/db";
-import type { Passport } from "./passport";
+import { batteries, db, organisations, tarVersions, testRequests } from "@/db";
+import type { Org, Passport } from "./passport";
 
 export type BatteryRow = typeof batteries.$inferSelect & { payload: Passport };
 
@@ -59,4 +59,46 @@ export async function versionCount(): Promise<number> {
 
 export function qrSvg(url: string): Promise<string> {
   return QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#111a33", light: "#ffffff" } });
+}
+
+export async function listLabs(): Promise<Org[]> {
+  return (await db.select().from(organisations).where(eq(organisations.role, "assessor"))) as Org[];
+}
+
+/** Open buyer requests on one battery, without personal data: safe for the public page. */
+export async function openRequestsPublic(batteryId: string) {
+  return db
+    .select({ createdAt: testRequests.createdAt, labName: organisations.name })
+    .from(testRequests)
+    .innerJoin(organisations, eq(organisations.id, testRequests.labOrgId))
+    .where(and(eq(testRequests.batteryId, batteryId), eq(testRequests.status, "open")))
+    .orderBy(asc(testRequests.createdAt));
+}
+
+/**
+ * Open requests an organisation may see, with contact details: the lab they were sent to,
+ * and the battery's current operator (who has to make the battery available).
+ */
+export async function requestsVisibleTo(org: Org, batteryId?: string) {
+  const rows = await db
+    .select({
+      id: testRequests.id,
+      batteryId: testRequests.batteryId,
+      labOrgId: testRequests.labOrgId,
+      labName: organisations.name,
+      requesterName: testRequests.requesterName,
+      requesterContact: testRequests.requesterContact,
+      note: testRequests.note,
+      createdAt: testRequests.createdAt,
+      passportId: batteries.passportId,
+      payload: batteries.payload,
+    })
+    .from(testRequests)
+    .innerJoin(organisations, eq(organisations.id, testRequests.labOrgId))
+    .innerJoin(batteries, eq(batteries.id, testRequests.batteryId))
+    .where(and(eq(testRequests.status, "open"), batteryId ? inArray(testRequests.batteryId, [batteryId]) : undefined))
+    .orderBy(asc(testRequests.createdAt));
+  return rows
+    .filter((r) => r.labOrgId === org.id || (r.payload as Passport).current_operator.id === org.id)
+    .map(({ payload, ...r }) => ({ ...r, operatorName: (payload as Passport).current_operator.name }));
 }

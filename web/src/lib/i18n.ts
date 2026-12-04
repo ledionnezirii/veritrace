@@ -230,11 +230,34 @@ const SQ: Record<string, string> = {
   "Stationary energy storage for a solar installation": "Ruajtje stacionare e energjisë për një impiant diellor",
   "Demo delivery van": "furgon demo shpërndarjeje",
   "Demo compact EV": "automjet elektrik kompakt demo",
+  "Demo city EV": "automjet elektrik qyteti demo",
 
   // Countries used by the demo organisations
   Germany: "Gjermani",
   Kosovo: "Kosovë",
   Austria: "Austri",
+
+  // Buyer test requests
+  "Request a test": "Kërko një test",
+  "Want certainty before you buy?": "Do siguri para se ta blesh?",
+  "Ask an independent lab to test this battery. The result is added to this passport and anchored on-chain, so you can check it yourself.":
+    "Kërkoji një laboratori të pavarur ta testojë këtë bateri. Rezultati shtohet në këtë pasaportë dhe ankorohet në blockchain, që ta kontrollosh vetë.",
+  "Test requested from {lab} on {d}, waiting for the result": "Testi u kërkua te {lab} më {d}, në pritje të rezultatit",
+  "Your name": "Emri yt",
+  "Email or phone": "Email ose telefon",
+  "Note for the lab (optional)": "Shënim për laboratorin (opsional)",
+  "e.g. I want to buy the car this week": "p.sh. dua ta blej makinën këtë javë",
+  "Send request": "Dërgo kërkesën",
+  "Sending…": "Duke dërguar…",
+  "Your details go only to the lab and the battery's current operator. They are never written to the blockchain.":
+    "Të dhënat e tua shkojnë vetëm te laboratori dhe te operatori aktual i baterisë. Nuk shkruhen kurrë në blockchain.",
+  "Request sent to {lab}. They will contact you to arrange the test.": "Kërkesa iu dërgua {lab}. Do të të kontaktojnë për ta organizuar testin.",
+  "Battery not found.": "Bateria nuk u gjet.",
+  "This battery can no longer be tested.": "Kjo bateri nuk mund të testohet më.",
+  "Choose an independent lab.": "Zgjidh një laborator të pavarur.",
+  "Add your name.": "Shkruaj emrin tënd.",
+  "Add an email address or phone number.": "Shkruaj një adresë emaili ose numër telefoni.",
+  "You already have an open request for this battery.": "Ke tashmë një kërkesë të hapur për këtë bateri.",
 
   // Sharing and listing badge
   "Battery health {s}%": "Shëndeti i baterisë {s}%",

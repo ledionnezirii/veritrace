@@ -20,6 +20,7 @@ A buyer scans a QR code, and their own browser recomputes each record's fingerpr
 - **Buyer checklist**: plain-language facts derived from the anchored record, such as assessment recency, evidence coverage, gaps in the history and handovers.
 - **Tamper-resistant writes**: before every new version the stored copy is checked against the on-chain checksum, so an altered database row can never be re-anchored as valid. Demo tools simulate tampering and restore from the Registry.
 - **Public passport in English and Albanian**: the language follows the phone's settings and can be switched with the EN | SQ toggle.
+- **Request an independent test**: when a battery has no recent independent result, a buyer can ask a lab from the public page without an account. The lab and the current operator see the request in their console. When the lab records its assessment with the report, the result is anchored and the request closes on its own. Contact details stay in the database and never go on-chain. Labs can also test a battery that is still in a car (a pre-purchase check) without changing its status.
 - **Share with a buyer** on the public page (the phone's share sheet, or the link is copied), and an **embeddable listing badge** (`/badge/<passport-id>`, SVG) that sellers paste into used-car or battery listings. It links buyers to the verifiable passport.
 - **Dashboard search and filters** by passport ID, model, operator, TAR id and status, plus "operated by us".
 - **Printable QR label** for the physical battery (`/label/<id>`).
@@ -39,7 +40,7 @@ npm run demo:journey          # optional: full demo scenario on the real Registr
 npm run dev                   # http://localhost:5016
 ```
 
-Other scripts: `npm run demo:fresh` (clean DB + demo data) and `npm run test:e2e` (drives every form in Chrome, 18 checks).
+Other scripts: `npm run demo:fresh` (clean DB + demo data) and `npm run test:e2e` (drives every form in Chrome, 20 checks).
 Testnet (Etherlink Shadownet, chain 127823): fund the wallet in `.env.testnet` from the faucet, then run `./network.sh testnet`, restart `npm run dev`, and run `npm run demo:fresh`. The scripts read `web/.env.local`, so they use the same chain as the app. On testnet the whole demo journey (3 passports, 22 versions) takes about 2 minutes and costs about 0.25 test XTZ. Every TAR contract links to the Etherlink explorer. Run `./network.sh local` to go back to Anvil.
 
 Switch between the demo organisations with **Acting as** in the header. The QR code on each passport opens the public page `/p/<passport-id>` and uses your LAN IP, so a phone on the same Wi-Fi can scan it.

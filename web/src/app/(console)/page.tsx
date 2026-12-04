@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Card, CardHeader, StatusBadge } from "@/components/ui";
 import { STATUS_LABELS, type BatteryStatus } from "@/lib/passport";
 import { healthReading } from "@/lib/story";
-import { listBatteries, recentActivity, versionCount } from "@/lib/queries";
+import { listBatteries, recentActivity, requestsVisibleTo, versionCount } from "@/lib/queries";
+import { RequestList } from "@/components/requests";
 import { currentOrg, getProfileTarId, listOrgs } from "@/lib/server";
 
 export default async function Dashboard({ searchParams }: PageProps<"/">) {
@@ -18,6 +19,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
     getProfileTarId(),
     listOrgs(),
   ]);
+  const requests = await requestsVisibleTo(org);
   const secondLife = allRows.filter((r) => r.payload.lineage.previous_passport).length;
   const byPassport = new Map(allRows.map((r) => [r.passportId, r.payload]));
   const needle = q.toLowerCase();
@@ -133,6 +135,12 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
         </Card>
 
         <div className="space-y-6">
+          {requests.length > 0 && (
+            <Card className="border-warn/40">
+              <CardHeader title={`Buyer test requests (${requests.length})`} hint="Sent from public passports. Contact details stay off-chain." />
+              <RequestList rows={requests} org={org} batteryHref={(r) => `/batteries/${r.batteryId}`} />
+            </Card>
+          )}
           <Card>
             <CardHeader title="Recent anchoring" />
             <ul className="divide-y divide-line">

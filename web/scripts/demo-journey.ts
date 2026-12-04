@@ -7,9 +7,9 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { eq } from "drizzle-orm";
-import { db, organisations } from "../src/db";
+import { batteries, db, organisations } from "../src/db";
 import type { Org } from "../src/lib/passport";
-import { addEventFor, createSecondLifeFor, registerBatteryFor } from "../src/lib/service";
+import { addEventFor, createSecondLifeFor, registerBatteryFor, requestTestFor } from "../src/lib/service";
 
 const EVIDENCE_DIR = path.join(process.cwd(), "demo-evidence");
 
@@ -151,6 +151,10 @@ async function main() {
   await step("Installed in vehicle", () =>
     addEventFor(service, form({ battery_id: b2, event_type: "vehicle_installation", occurred_at: "2024-10-15", vehicle_id: "DEMO0VIN000000391", vehicle_model: "Demo city EV", description: "Installed as traction battery." })),
   );
+  await step("A buyer asks Lumi Battery Lab for a test (off-chain request)", async () => {
+    const [{ passportId }] = await db.select({ passportId: batteries.passportId }).from(batteries).where(eq(batteries.id, b2));
+    return requestTestFor(form({ passport_id: passportId, lab: "lumi-lab", name: "Arta K. (fictional buyer)", contact: "buyer@example.com", note: "I want to buy the car next week. Is the battery healthy?" }));
+  });
 
   console.log("Battery 3: NMC 50 kWh, end of life and recycling");
   const b3 = await step("Registered by Demo Cells GmbH", () =>

@@ -57,3 +57,21 @@ export const settings = pgTable("settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
 });
+
+/**
+ * A buyer asking an independent lab to test a battery. Contact details are personal data,
+ * so they stay here (off-chain) and are shown only to the chosen lab and the current operator.
+ * The anchored passport only ever gets the lab's result.
+ */
+export const testRequests = pgTable("test_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  batteryId: uuid("battery_id").notNull(),
+  labOrgId: text("lab_org_id").notNull(),
+  requesterName: text("requester_name").notNull(),
+  requesterContact: text("requester_contact").notNull(),
+  note: text("note").notNull().default(""),
+  status: text("status").notNull().default("open"), // open | done
+  fulfilledVersion: integer("fulfilled_version"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  fulfilledAt: timestamp("fulfilled_at", { withTimezone: true }),
+});

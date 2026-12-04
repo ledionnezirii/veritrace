@@ -8,7 +8,7 @@ import { sql } from "drizzle-orm";
 import { db } from "../src/db";
 
 async function main() {
-  await db.execute(sql`TRUNCATE batteries, tar_versions, evidence, settings`);
+  await db.execute(sql`TRUNCATE batteries, tar_versions, evidence, settings, test_requests`);
   await rm(path.join(process.cwd(), "uploads"), { recursive: true, force: true });
   console.log("Cleared passports, versions, evidence and the stored TAR Profile id.");
   process.exit(0);

@@ -93,7 +93,7 @@ export const EVENTS: Record<EventType, EventDef> = {
   repair: { label: "Repair / module replacement", stage: 4, roles: ["service"], claim: "self_declared", from: ["in_vehicle"] },
   removal_from_vehicle: { label: "Removed from vehicle", stage: 5, roles: ["service"], claim: "self_declared", status: "removed", from: ["in_vehicle"] },
   ownership_transfer: { label: "Ownership / operator transfer", stage: 5, roles: ["service", "second_life", "manufacturer"], claim: "self_declared", fields: ["transfer"] },
-  health_assessment: { label: "Independent health assessment (SoH / SoC)", stage: 5, roles: ["assessor"], claim: "third_party_assessment", status: "assessed", from: ["removed", "assessed", "second_life"], fields: ["assessment"], evidenceRequired: true },
+  health_assessment: { label: "Independent health assessment (SoH / SoC)", stage: 5, roles: ["assessor"], claim: "third_party_assessment", status: "assessed", from: ["in_vehicle", "removed", "assessed", "second_life"], fields: ["assessment"], evidenceRequired: true },
   repurposed: { label: "Repurposed: successor passport issued", stage: 6, roles: ["second_life"], claim: "self_declared", status: "repurposed", manual: false },
   second_life_commissioning: { label: "Second-life commissioning", stage: 6, roles: ["second_life"], claim: "self_declared", status: "second_life", manual: false },
   end_of_life: { label: "End of life declared", stage: 7, roles: ["second_life", "recycler", "service"], claim: "self_declared", status: "end_of_life", from: ["assessed", "removed", "second_life"] },
@@ -110,6 +110,15 @@ export function allowedEvents(org: Pick<Org, "id" | "role">, p: Pick<Passport, "
     if (d.fields?.includes("transfer") && !isOperator) return false; // only the current operator hands over
     return !d.from || d.from.includes(p.status);
   });
+}
+
+/**
+ * Status after an event. A health test does not move a battery that is still in a car
+ * (a buyer's pre-purchase check) or already working in its second life.
+ */
+export function statusAfter(type: EventType, current: BatteryStatus): BatteryStatus {
+  if (type === "health_assessment" && (current === "in_vehicle" || current === "second_life")) return current;
+  return EVENTS[type].status ?? current;
 }
 
 /** Events in the order they happened (then the order they were recorded). */

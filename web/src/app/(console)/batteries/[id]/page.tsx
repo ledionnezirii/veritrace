@@ -7,7 +7,8 @@ import { CopyButton } from "@/components/share-button";
 import { Card, CardHeader, Spec, StatusBadge } from "@/components/ui";
 import { VerifyPanel, VersionHistory } from "@/components/verify";
 import { ROLE_LABELS, allowedEvents, canCreateSecondLife } from "@/lib/passport";
-import { getBattery, getBatteryByPassport, getVersions, qrSvg } from "@/lib/queries";
+import { getBattery, getBatteryByPassport, getVersions, qrSvg, requestsVisibleTo } from "@/lib/queries";
+import { RequestList } from "@/components/requests";
 import { healthReading } from "@/lib/story";
 import { currentOrg, listOrgs, publicBaseUrl } from "@/lib/server";
 
@@ -25,6 +26,7 @@ export default async function BatteryPage({ params }: PageProps<"/batteries/[id]
     p.lineage.previous_passport ? getBatteryByPassport(p.lineage.previous_passport.passport_id) : null,
   ]);
   const previous = previousRow?.payload ?? null;
+  const requests = await requestsVisibleTo(org, row.id);
   const publicUrl = `${base}/p/${encodeURIComponent(p.passport_id)}`;
   const qr = await qrSvg(publicUrl);
   const types = allowedEvents(org, p);
@@ -115,6 +117,13 @@ export default async function BatteryPage({ params }: PageProps<"/batteries/[id]
             <CardHeader title="Buyer checklist" hint="What a buyer sees on the public passport" />
             <Insights p={p} />
           </Card>
+
+          {requests.length > 0 && (
+            <Card className="border-warn/40">
+              <CardHeader title="Open buyer test requests" hint="Visible to the chosen lab and the current operator only" />
+              <RequestList rows={requests} org={org} showBattery={false} />
+            </Card>
+          )}
 
           {(types.length > 0 || secondLife) && (
             <Card>

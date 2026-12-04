@@ -56,6 +56,7 @@ export function OrgSwitcher({ orgs, current }: { orgs: Org[]; current: Org }) {
     <form ref={ref} action={switchOrg} className="flex items-center gap-2">
       <span className="hidden text-xs text-white/60 sm:inline">Acting as</span>
       <select
+        key={current.id} // remount after the server switches organisation, so the shown value follows the cookie
         name="org"
         defaultValue={current.id}
         onChange={() => ref.current?.requestSubmit()}

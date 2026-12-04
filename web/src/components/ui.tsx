@@ -17,8 +17,12 @@ export function Logo({ light = false, size = 26 }: { light?: boolean; size?: num
   );
 }
 
-export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-2xl border border-line bg-card ${className}`}>{children}</section>;
+export function Card({ children, className = "", id }: { children: ReactNode; className?: string; id?: string }) {
+  return (
+    <section id={id} className={`scroll-mt-4 rounded-2xl border border-line bg-card ${className}`}>
+      {children}
+    </section>
+  );
 }
 
 export function CardHeader({ title, hint, right }: { title: string; hint?: string; right?: ReactNode }) {

@@ -2,8 +2,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { eq } from "drizzle-orm";
-import { batteries, db, evidence, organisations, tarVersions } from "@/db";
+import { and, eq } from "drizzle-orm";
+import { batteries, db, evidence, organisations, tarVersions, testRequests } from "@/db";
 import {
   CHEMISTRIES,
   DEMO_NOTICE,
@@ -13,6 +13,7 @@ import {
   euBatteryStatus,
   newPassportId,
   nextEventId,
+  statusAfter,
   type EvidenceRef,
   type EventType,
   type LifecycleEvent,
@@ -261,8 +262,8 @@ export async function addEventFor(org: Org, fd: FormData): Promise<string> {
   };
   const next: Passport = {
     ...passport,
-    status: def.status ?? passport.status,
-    eu_battery_status: euBatteryStatus(def.status ?? passport.status),
+    status: statusAfter(type, passport.status),
+    eu_battery_status: euBatteryStatus(statusAfter(type, passport.status)),
     current_operator: operator,
     lifecycle_events: [...passport.lifecycle_events, event],
   };
@@ -273,7 +274,40 @@ export async function addEventFor(org: Org, fd: FormData): Promise<string> {
     .set({ payload: next, status: next.status, currentVersion: tar.version, updatedAt: new Date() })
     .where(eq(batteries.id, row.id));
   await recordVersion(row.id, tar, def.label, org.id);
-  return `Recorded "${def.label}" as version ${tar.version}.`;
+  let closed = 0;
+  if (type === "health_assessment") {
+    const done = await db
+      .update(testRequests)
+      .set({ status: "done", fulfilledVersion: tar.version, fulfilledAt: new Date() })
+      .where(and(eq(testRequests.batteryId, row.id), eq(testRequests.labOrgId, org.id), eq(testRequests.status, "open")))
+      .returning({ id: testRequests.id });
+    closed = done.length;
+  }
+  return `Recorded "${def.label}" as version ${tar.version}.` + (closed ? ` Closed ${closed} buyer test request${closed > 1 ? "s" : ""}.` : "");
+}
+
+/** Statuses in which a buyer can still ask for an independent test. */
+export const TESTABLE = ["in_vehicle", "removed", "assessed", "second_life"] as const;
+
+/** A buyer (no account) asks an independent lab to test a battery. Nothing goes on-chain. */
+export async function requestTestFor(fd: FormData): Promise<string> {
+  const [row] = await db.select().from(batteries).where(eq(batteries.passportId, str(fd, "passport_id", 80)));
+  if (!row) throw new UserError("Battery not found.");
+  const p = row.payload as Passport;
+  if (!(TESTABLE as readonly string[]).includes(p.status)) throw new UserError("This battery can no longer be tested.");
+  const [lab] = await db.select().from(organisations).where(eq(organisations.id, str(fd, "lab", 64)));
+  if (!lab || lab.role !== "assessor") throw new UserError("Choose an independent lab.");
+  const name = str(fd, "name", 80);
+  const contact = str(fd, "contact", 120);
+  if (!name) throw new UserError("Add your name.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$|^\+?[0-9 ()-]{6,20}$/.test(contact)) throw new UserError("Add an email address or phone number.");
+  const open = await db
+    .select({ id: testRequests.id })
+    .from(testRequests)
+    .where(and(eq(testRequests.batteryId, row.id), eq(testRequests.requesterContact, contact), eq(testRequests.status, "open")));
+  if (open.length) throw new UserError("You already have an open request for this battery.");
+  await db.insert(testRequests).values({ batteryId: row.id, labOrgId: lab.id, requesterName: name, requesterContact: contact, note: str(fd, "note", 500) });
+  return lab.name;
 }
 
 /** Registers a successor passport linked to the original, then closes the original. Returns the new battery id. */

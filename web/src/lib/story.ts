@@ -13,6 +13,12 @@ export function healthReading(p: Passport, previous?: Passport | null): HealthRe
   return inherited ? { event: inherited, fromPassport: previous!.passport_id } : null;
 }
 
+/** True when there is no independent result from this battery's current life in the last 12 months. */
+export function needsFreshTest(reading: HealthReading | null, now = new Date()): boolean {
+  if (!reading || reading.fromPassport) return true;
+  return now.getTime() - new Date(reading.event.occurred_at).getTime() > 365 * 86_400_000;
+}
+
 export type HealthBand = { min: number; tone: "ok" | "warn" | "info" | "bad"; label: string };
 
 /** Typical industry guidance on what a lithium-ion battery is suited for at a given SoH. Not a certification. */

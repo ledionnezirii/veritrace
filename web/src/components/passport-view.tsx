@@ -142,7 +142,7 @@ const BAND_COLORS = { ok: "bg-ok", warn: "bg-warn", info: "bg-brand", bad: "bg-b
 const BAND_TEXT = { ok: "text-ok", warn: "text-warn", info: "text-brand", bad: "text-bad" } as const;
 
 /** Health gauge plus the battery's story in plain words: the first thing a non-expert reads. */
-export function AtAGlance({ p, previous, lang = "en" }: { p: Passport; previous?: Passport | null; lang?: Lang }) {
+export function AtAGlance({ p, previous, lang = "en", requestHref }: { p: Passport; previous?: Passport | null; lang?: Lang; requestHref?: string }) {
   const L = (s: string, v?: Record<string, string | number>) => t(lang, s, v);
   const health = healthReading(p, previous);
   const soh = Number(health?.event.data?.soh_percent);
@@ -190,6 +190,11 @@ export function AtAGlance({ p, previous, lang = "en" }: { p: Passport; previous?
             <div className="mt-1 font-mono text-4xl font-bold text-muted">—</div>
             <div className="mt-1 text-sm font-semibold text-warn">{L("Not independently tested yet")}</div>
             <p className="mt-2 text-xs text-muted">{L("Before buying, ask for an independent health test. It will appear here, anchored on-chain.")}</p>
+            {requestHref && (
+              <a href={requestHref} className="mt-3 inline-block rounded-lg bg-ink px-3 py-2 text-xs font-semibold text-white hover:bg-brand">
+                {L("Request a test")} ↓
+              </a>
+            )}
           </>
         )}
       </div>
