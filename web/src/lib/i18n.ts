@@ -211,6 +211,12 @@ const SQ: Record<string, string> = {
   "Before buying, ask for an independent health test. It will appear here, anchored on-chain.":
     "Para se ta blesh, kërko një test të pavarur të shëndetit. Do të shfaqet këtu, i ankoruar në blockchain.",
   "Its story in short": "Historia e saj shkurt",
+  health: "shëndeti",
+  "Show the technical proof": "Shfaq provën teknike",
+  "{c} kWh {chem} battery": "Bateri {chem} {c} kWh",
+  "All specifications": "Të gjitha specifikimet",
+  "Including the EU battery passport fields": "Përfshirë fushat e pasaportës së baterive të BE-së",
+  "What the checks mean, in four points": "Çfarë kuptimi kanë kontrollet, në katër pika",
   "Written automatically from the anchored record. The full evidence is below.": "Shkruar automatikisht nga regjistrimi i ankoruar. Provat e plota janë më poshtë.",
   "Made by {m} in {c} in {d}.": "Prodhuar nga {m} në {c} në {d}.",
   "Its first life is recorded in passport {id}.": "Jeta e saj e parë është regjistruar në pasaportën {id}.",

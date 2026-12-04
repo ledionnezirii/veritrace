@@ -54,13 +54,13 @@ export function OrgSwitcher({ orgs, current }: { orgs: Org[]; current: Org }) {
   const ref = useRef<HTMLFormElement>(null);
   return (
     <form ref={ref} action={switchOrg} className="flex items-center gap-2">
-      <span className="text-xs text-white/60">Acting as</span>
+      <span className="hidden text-xs text-muted sm:inline">Acting as</span>
       <select
         key={current.id} // remount after the server switches organisation, so the shown value follows the cookie
         name="org"
         defaultValue={current.id}
         onChange={() => ref.current?.requestSubmit()}
-        className="max-w-[13rem] rounded-md border border-white/25 bg-white/10 px-2 py-1.5 text-sm text-white sm:max-w-[16rem]"
+        className="max-w-[11rem] rounded-xl border border-line-2 bg-white px-3 py-2 text-sm font-medium text-ink hover:border-brand/50 sm:max-w-[21rem]"
       >
         {orgs.map((o) => (
           <option key={o.id} value={o.id} className="text-ink">

@@ -1,23 +1,30 @@
 @import "tailwindcss";
 
 @theme inline {
-  /* Named after what a traction battery is made of */
-  --color-paper: #eceff2; /* aluminium housing */
+  /* Light console palette: cool grey canvas, white cards, one blue accent */
+  --color-paper: #f4f6fa;
   --color-card: #ffffff;
-  --color-ink: #1c2228; /* graphite */
-  --color-ink-2: #3a434d;
-  --color-muted: #5f6975;
-  --color-line: #d7dde3;
-  --color-line-2: #b8c0c9;
-  --color-brand: #2742b8; /* cobalt */
-  --color-brand-soft: #e6eaf8;
-  --color-ok: #127552;
-  --color-ok-soft: #e1f2ea;
-  --color-warn: #9c5400;
-  --color-warn-soft: #fbeedb;
-  --color-bad: #b8321c;
-  --color-bad-soft: #fbe6e2;
-  --font-sans: var(--font-archivo);
+  --color-ink: #1e2433;
+  --color-ink-2: #475069;
+  --color-muted: #6b7489;
+  --color-line: #e6e9f0;
+  --color-line-2: #d3d8e2;
+  --color-brand: #3563e9;
+  --color-brand-dark: #2549c9;
+  --color-brand-soft: #eaf0fe;
+  /* Text-safe status inks (charts use the brighter --chart-* hues below) */
+  --color-ok: #13804f;
+  --color-ok-soft: #e3f5ec;
+  --color-warn: #a85a00;
+  --color-warn-soft: #fdf0e1;
+  --color-bad: #c63a3a;
+  --color-bad-soft: #fdeaea;
+  --color-chart-ok: #1f9d63;
+  --color-chart-warn: #e8862a;
+  --color-chart-info: #3563e9;
+  --color-chart-bad: #dc4c4c;
+  --color-chart-none: #c9cfdb;
+  --font-sans: var(--font-jakarta);
   --font-mono: var(--font-plex-mono);
 }
 
@@ -27,7 +34,7 @@ html {
 }
 
 body {
-  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-family: var(--font-jakarta), system-ui, sans-serif;
   font-size: 0.9375rem;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
@@ -38,7 +45,49 @@ h1,
 h2,
 h3 {
   text-wrap: balance;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+}
+
+@layer components {
+  .shadow-card {
+    box-shadow:
+      0 1px 2px rgba(16, 24, 40, 0.04),
+      0 4px 16px rgba(16, 24, 40, 0.05);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.75rem;
+    padding: 0.6rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    white-space: nowrap;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .btn-primary {
+    background: var(--color-brand);
+    color: white;
+    box-shadow: 0 1px 2px rgba(37, 73, 201, 0.25);
+  }
+  .btn-primary:hover {
+    background: var(--color-brand-dark);
+  }
+  .btn-secondary {
+    background: white;
+    color: var(--color-ink);
+    border: 1px solid var(--color-line-2);
+  }
+  .btn-secondary:hover {
+    background: var(--color-paper);
+  }
+  .btn-sm {
+    padding: 0.4rem 0.75rem;
+    border-radius: 0.6rem;
+    font-size: 0.8125rem;
+  }
 }
 
 /* Expanded width: headings and passport plates, like lettering stamped on a rating plate */
@@ -92,8 +141,8 @@ h3 {
   width: 100%;
   border: 1px solid var(--color-line-2);
   background: white;
-  border-radius: 6px;
-  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  padding: 0.55rem 0.8rem;
   font-size: 0.9rem;
   outline: none;
 }
