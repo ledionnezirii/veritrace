@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EventForm, SecondLifeForm } from "@/components/forms";
-import { Lineage, Specs, Timeline } from "@/components/passport-view";
+import { Insights, Lineage, Specs, Timeline } from "@/components/passport-view";
 import { Card, CardHeader, Spec, StatusBadge } from "@/components/ui";
 import { VerifyPanel, VersionHistory } from "@/components/verify";
 import { ROLE_LABELS, allowedEvents, canCreateSecondLife, latestAssessment } from "@/lib/passport";
@@ -89,12 +89,16 @@ export default async function BatteryPage({ params }: PageProps<"/batteries/[id]
 
         <div className="space-y-6">
           <VerifyPanel tarId={row.tarId} version={row.currentVersion} displayed={p} />
+          <Card>
+            <CardHeader title="Buyer checklist" hint="What a buyer sees on the public passport" />
+            <Insights p={p} />
+          </Card>
 
           {(types.length > 0 || secondLife) && (
             <Card>
               <CardHeader title="Submit lifecycle event" hint={`As ${org.name} (${ROLE_LABELS[org.role]})`} />
               <div className="space-y-6 p-5">
-                {types.length > 0 && <EventForm key={row.currentVersion} batteryId={row.id} types={types} orgs={orgs} currentOperatorId={p.current_operator.id} />}
+                {types.length > 0 && <EventForm batteryId={row.id} types={types} orgs={orgs} currentOperatorId={p.current_operator.id} />}
                 {secondLife && (
                   <div className={types.length ? "border-t border-line pt-5" : ""}>
                     <h3 className="font-semibold">Second life</h3>

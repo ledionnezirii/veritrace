@@ -100,6 +100,35 @@ export function RegisterForm() {
       <Field label="Production country">
         <input name="production_country" defaultValue="Germany" className="input" />
       </Field>
+      <fieldset className="grid gap-4 rounded-xl border border-line p-4 sm:col-span-2 sm:grid-cols-3">
+        <legend className="label px-1">EU Battery Passport attributes (declared)</legend>
+        <Field label="Min voltage (V)">
+          <input name="voltage_min_v" type="number" step="1" defaultValue="300" className="input" />
+        </Field>
+        <Field label="Max voltage (V)">
+          <input name="voltage_max_v" type="number" step="1" defaultValue="460" className="input" />
+        </Field>
+        <Field label="Expected lifetime (cycles)">
+          <input name="expected_lifetime_cycles" type="number" step="1" defaultValue="2000" className="input" />
+        </Field>
+        <Field label="Carbon footprint (kg CO₂e / kWh)">
+          <input name="carbon_footprint_kg_co2e_per_kwh" type="number" step="0.1" defaultValue="72" className="input" />
+        </Field>
+        <Field label="Recycled cobalt %">
+          <input name="recycled_cobalt" type="number" step="0.1" defaultValue="12" className="input" />
+        </Field>
+        <Field label="Recycled lithium %">
+          <input name="recycled_lithium" type="number" step="0.1" defaultValue="4" className="input" />
+        </Field>
+        <Field label="Recycled nickel %">
+          <input name="recycled_nickel" type="number" step="0.1" defaultValue="6" className="input" />
+        </Field>
+        <div className="sm:col-span-2">
+          <Field label="Critical raw materials (comma separated)">
+            <input name="critical_raw_materials" defaultValue="Cobalt, Lithium, Nickel, Natural graphite" className="input" />
+          </Field>
+        </div>
+      </fieldset>
       <div className="sm:col-span-2">
         <EvidenceInput />
       </div>
@@ -118,7 +147,9 @@ export function RegisterForm() {
 
 export function EventForm({ batteryId, types, orgs, currentOperatorId }: { batteryId: string; types: EventType[]; orgs: Org[]; currentOperatorId: string }) {
   const [state, action] = useActionState(addEvent, undefined);
-  const [type, setType] = useState<EventType>(types[0]);
+  const [chosen, setType] = useState<EventType>(types[0]);
+  // After a status change the previous choice may no longer be allowed.
+  const type = types.includes(chosen) ? chosen : types[0];
   const def = EVENTS[type];
   const fields = def?.fields ?? [];
   if (!types.length) return null;

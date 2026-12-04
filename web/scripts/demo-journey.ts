@@ -78,6 +78,14 @@ async function main() {
         mass_kg: "480",
         production_date: "2021-03-15",
         production_country: "Germany",
+        voltage_min_v: "300",
+        voltage_max_v: "460",
+        expected_lifetime_cycles: "2000",
+        carbon_footprint_kg_co2e_per_kwh: "72",
+        recycled_cobalt: "12",
+        recycled_lithium: "4",
+        recycled_nickel: "6",
+        critical_raw_materials: "Cobalt, Lithium, Nickel, Natural graphite",
         description: "Pack assembled and passed end-of-line test. Cell lot L-2021-03-A.",
         evidence: await evidenceFile("DC-75_end-of-line-test-certificate.pdf", [
           "Demo Cells GmbH - End-of-line test certificate",
@@ -135,13 +143,76 @@ async function main() {
 
   console.log("Battery 2: LFP 60 kWh, in first life");
   const b2 = await step("Registered by Demo Cells GmbH", () =>
-    registerBatteryFor(maker, form({ model: "DC-60 LFP Traction Pack", chemistry: "LFP", nominal_capacity_kwh: "60", nominal_voltage_v: "350", mass_kg: "410", production_date: "2024-09-02", production_country: "Germany" })),
+    registerBatteryFor(maker, form({ model: "DC-60 LFP Traction Pack", chemistry: "LFP", nominal_capacity_kwh: "60", nominal_voltage_v: "350", mass_kg: "410", production_date: "2024-09-02", production_country: "Germany", voltage_min_v: "280", voltage_max_v: "400", expected_lifetime_cycles: "4000", carbon_footprint_kg_co2e_per_kwh: "61", recycled_lithium: "3", critical_raw_materials: "Lithium, Natural graphite, Phosphate rock" })),
   );
   await step("Handover to Arbëria EV Service", () =>
     addEventFor(maker, form({ battery_id: b2, event_type: "ownership_transfer", occurred_at: "2024-10-01", to_org: "arberia-ev", description: "Battery delivered to the vehicle operator." })),
   );
   await step("Installed in vehicle", () =>
     addEventFor(service, form({ battery_id: b2, event_type: "vehicle_installation", occurred_at: "2024-10-15", vehicle_id: "DEMO0VIN000000391", vehicle_model: "Demo city EV", description: "Installed as traction battery." })),
+  );
+
+  console.log("Battery 3: NMC 50 kWh, end of life and recycling");
+  const b3 = await step("Registered by Demo Cells GmbH", () =>
+    registerBatteryFor(maker, form({ model: "DC-50 NMC Traction Pack", chemistry: "NMC", nominal_capacity_kwh: "50", nominal_voltage_v: "360", mass_kg: "350", production_date: "2017-06-01", production_country: "Germany", voltage_min_v: "270", voltage_max_v: "410", expected_lifetime_cycles: "1500", critical_raw_materials: "Cobalt, Lithium, Nickel, Natural graphite" })),
+  );
+  await step("Handover to Arbëria EV Service", () =>
+    addEventFor(maker, form({ battery_id: b3, event_type: "ownership_transfer", occurred_at: "2017-07-10", to_org: "arberia-ev", description: "Battery delivered to the vehicle operator." })),
+  );
+  await step("Installed in vehicle", () =>
+    addEventFor(service, form({ battery_id: b3, event_type: "vehicle_installation", occurred_at: "2017-08-01", vehicle_id: "DEMO0VIN000000027", vehicle_model: "Demo delivery van", description: "Installed as traction battery of a delivery van." })),
+  );
+  await step("Repair", () =>
+    addEventFor(service, form({ battery_id: b3, event_type: "repair", occurred_at: "2022-02-14", description: "Module 7 replaced after a cell imbalance fault." })),
+  );
+  await step("Removed from vehicle", () =>
+    addEventFor(service, form({ battery_id: b3, event_type: "removal_from_vehicle", occurred_at: "2026-09-15", description: "Removed after range dropped below fleet requirements." })),
+  );
+  await step("Independent assessment by Lumi Battery Lab (SoH 54%)", async () =>
+    addEventFor(
+      lab,
+      form({
+        battery_id: b3,
+        event_type: "health_assessment",
+        occurred_at: "2026-09-29",
+        soh_percent: "54",
+        soc_percent: "30",
+        method: "Full capacity test (CC-CV, 0.3C) + DC internal resistance",
+        usable_capacity_kwh: "27",
+        description: "High internal resistance in several modules. Not suitable for second-life use; recycling recommended.",
+        evidence: await evidenceFile("Lumi-Lab_assessment-report_DC-50.pdf", [
+          "Lumi Battery Lab - Battery health assessment report",
+          "Battery: DC-50 NMC Traction Pack",
+          "State of Health: 54 %     Measured usable capacity: 27 kWh",
+          "Conclusion: not suitable for second life - recycling recommended",
+        ]),
+      }),
+    ),
+  );
+  await step("End of life declared", () =>
+    addEventFor(service, form({ battery_id: b3, event_type: "end_of_life", occurred_at: "2026-10-02", description: "Declared waste battery following the laboratory recommendation." })),
+  );
+  await step("Handover to Rinova Recycling", () =>
+    addEventFor(service, form({ battery_id: b3, event_type: "ownership_transfer", occurred_at: "2026-10-09", to_org: "rinova", description: "Collected by a licensed recycler." })),
+  );
+  await step("Recycled by Rinova Recycling", async () =>
+    addEventFor(
+      await org("rinova"),
+      form({
+        battery_id: b3,
+        event_type: "recycling",
+        occurred_at: "2026-11-18",
+        recovered_materials: "Lithium, nickel, cobalt, manganese, copper, aluminium",
+        recovery_rate_percent: "91",
+        description: "Dismantled and processed; black mass sent to hydrometallurgical recovery.",
+        evidence: await evidenceFile("Rinova_recycling-certificate_DC-50.pdf", [
+          "Rinova Recycling - Certificate of recycling",
+          "Battery: DC-50 NMC Traction Pack",
+          "Recovered: lithium, nickel, cobalt, manganese, copper, aluminium",
+          "Material recovery rate: 91 %",
+        ]),
+      }),
+    ),
   );
 
   console.log(`\nDone. Open http://localhost:5016/batteries/${b1r} (second-life passport).`);

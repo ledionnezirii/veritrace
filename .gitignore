@@ -9,3 +9,4 @@ build/
 *.log
 .DS_Store
 uploads/
+e2e-failure.png

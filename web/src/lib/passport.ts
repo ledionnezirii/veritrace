@@ -152,13 +152,30 @@ export type Passport = {
     nominal_capacity_kwh: number;
     nominal_voltage_v: number;
     mass_kg: number;
+    // EU Battery Passport-aligned attributes (optional, declared by the manufacturer)
+    voltage_min_v?: number;
+    voltage_max_v?: number;
+    expected_lifetime_cycles?: number;
+    carbon_footprint_kg_co2e_per_kwh?: number;
+    recycled_content_percent?: { cobalt?: number; lithium?: number; nickel?: number };
+    critical_raw_materials?: string[];
   };
   status: BatteryStatus;
+  /** Battery status vocabulary of the EU Battery Regulation passport. */
+  eu_battery_status: EuBatteryStatus;
   current_application: string;
   current_operator: { id: string; name: string; role: OrgRole };
   lineage: { previous_passport: PassportRef | null; successor_passport: PassportRef | null };
   lifecycle_events: LifecycleEvent[];
 };
+
+export type EuBatteryStatus = "original" | "repurposed" | "re-used" | "remanufactured" | "waste";
+
+export function euBatteryStatus(status: BatteryStatus): EuBatteryStatus {
+  if (status === "repurposed" || status === "second_life") return "repurposed";
+  if (status === "end_of_life" || status === "recycled") return "waste";
+  return "original";
+}
 
 export const DEMO_NOTICE = "Fictional demonstration data for the BlockJump PoC. Not a real battery, organisation or measurement.";
 
@@ -198,3 +215,67 @@ export const DATA_LABELS: Record<string, string> = {
   origin_country: "Origin country",
   material: "Material",
 };
+
+export type Insight = { tone: "ok" | "warn" | "info"; title: string; detail: string };
+
+const monthYear = (d: string) => new Date(d).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+
+/** Plain-language facts a buyer should know, derived only from the anchored record. */
+export function passportInsights(p: Passport, now = new Date()): Insight[] {
+  const events = chronological(p.lifecycle_events);
+  const out: Insight[] = [];
+
+  const assessments = events.filter((e) => e.claim_type === "third_party_assessment");
+  const last = assessments.at(-1);
+  if (last) {
+    const days = Math.round((now.getTime() - new Date(last.occurred_at).getTime()) / 86_400_000);
+    const age = days < 60 ? `${days} days ago` : `${Math.round(days / 30)} months ago`;
+    out.push({
+      tone: days <= 365 ? "ok" : "warn",
+      title: `Independently assessed ${age}`,
+      detail: `${last.organisation.name} measured SoH ${last.data?.soh_percent ?? "?"}% on ${monthYear(last.occurred_at)}${last.evidence ? ", report attached" : ""}.`,
+    });
+  } else if (!p.lineage.previous_passport) {
+    out.push({ tone: "warn", title: "No independent assessment yet", detail: "All health information so far is declared by the operators themselves." });
+  }
+
+  const withEvidence = events.filter((e) => e.evidence).length;
+  out.push({
+    tone: withEvidence ? "info" : "warn",
+    title: `${withEvidence} of ${events.length} events backed by a document`,
+    detail: "Documents stay off-chain; their SHA-256 fingerprints are anchored, so any copy can be checked here.",
+  });
+
+  let gap = { months: 0, from: "", to: "" };
+  for (let i = 1; i < events.length; i++) {
+    const a = new Date(events[i - 1].occurred_at), b = new Date(events[i].occurred_at);
+    const months = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth();
+    if (months > gap.months) gap = { months, from: events[i - 1].occurred_at, to: events[i].occurred_at };
+  }
+  if (gap.months >= 24) {
+    out.push({
+      tone: "warn",
+      title: `${(gap.months / 12).toFixed(1)} years without records`,
+      detail: `Nothing was registered between ${monthYear(gap.from)} and ${monthYear(gap.to)}. Ask the operator about that period.`,
+    });
+  } else if (events.length > 1) {
+    out.push({ tone: "ok", title: "No long gaps in the history", detail: "No period of two years or more without a registered event." });
+  }
+
+  const handovers = events.filter((e) => e.event_type === "ownership_transfer");
+  const operators = new Set(events.map((e) => e.organisation.id)).size;
+  out.push({
+    tone: "info",
+    title: `${handovers.length} recorded handover${handovers.length === 1 ? "" : "s"} · ${operators} organisations involved`,
+    detail: "Each handover was submitted by the operator who held the battery at that time.",
+  });
+
+  if (p.lineage.previous_passport) {
+    out.push({
+      tone: "info",
+      title: "This battery had a previous life",
+      detail: `Its first-life history, including assessments, is in passport ${p.lineage.previous_passport.passport_id}.`,
+    });
+  }
+  return out;
+}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Lineage, Specs, Timeline } from "@/components/passport-view";
+import { Insights, Lineage, Specs, Timeline } from "@/components/passport-view";
 import { Card, CardHeader, DemoBanner, Logo, StatusBadge } from "@/components/ui";
 import { VerifyPanel, VersionHistory } from "@/components/verify";
 import { latestAssessment } from "@/lib/passport";
@@ -61,6 +62,18 @@ export default async function PublicPassport({ params }: PageProps<"/p/[passport
         </Card>
 
         <VerifyPanel tarId={row.tarId} version={row.currentVersion} displayed={p} />
+        <Link
+          href={`/verify?id=${encodeURIComponent(row.tarId)}`}
+          className="block rounded-xl border border-line-2 bg-card px-4 py-3 text-sm hover:border-ink"
+        >
+          <span className="font-semibold">Don&apos;t trust this website?</span>{" "}
+          <span className="text-ink-2">Rebuild this passport straight from the Compellio Registry →</span>
+        </Link>
+
+        <Card>
+          <CardHeader title="Buyer checklist" hint="What the anchored record tells you" />
+          <Insights p={p} />
+        </Card>
 
         {(p.lineage.previous_passport || p.lineage.successor_passport) && (
           <Card>

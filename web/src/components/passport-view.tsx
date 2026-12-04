@@ -1,6 +1,6 @@
 // Server components shared by the organisation console and the public passport page.
 import Link from "next/link";
-import { DATA_LABELS, EVENTS, ROLE_LABELS, STAGES, chronological, type Passport } from "@/lib/passport";
+import { DATA_LABELS, EVENTS, ROLE_LABELS, STAGES, chronological, passportInsights, type Passport } from "@/lib/passport";
 import { shortHash } from "@/lib/chain";
 import { ClaimBadge, Spec } from "./ui";
 import { EvidenceCheck } from "./verify";
@@ -20,6 +20,28 @@ export function Specs({ p }: { p: Passport }) {
       <Spec label="Production date">{fmtDate(b.production_date)}</Spec>
       <Spec label="Made in">{b.production_country}</Spec>
       <Spec label="Category">{b.category}</Spec>
+      <Spec label="EU battery status">
+        <span className="capitalize">{p.eu_battery_status ?? "original"}</span>
+      </Spec>
+      {b.voltage_min_v !== undefined && b.voltage_max_v !== undefined && (
+        <Spec label="Voltage range">
+          {b.voltage_min_v}–{b.voltage_max_v} V
+        </Spec>
+      )}
+      {b.expected_lifetime_cycles !== undefined && <Spec label="Expected lifetime">{b.expected_lifetime_cycles} cycles</Spec>}
+      {b.carbon_footprint_kg_co2e_per_kwh !== undefined && <Spec label="Carbon footprint">{b.carbon_footprint_kg_co2e_per_kwh} kg CO₂e/kWh</Spec>}
+      {b.recycled_content_percent && (
+        <Spec label="Recycled content">
+          {Object.entries(b.recycled_content_percent)
+            .map(([m, v]) => `${m[0].toUpperCase()}${m.slice(1)} ${v}%`)
+            .join(" · ")}
+        </Spec>
+      )}
+      {b.critical_raw_materials && (
+        <div className="col-span-2 sm:col-span-3">
+          <Spec label="Critical raw materials">{b.critical_raw_materials.join(", ")}</Spec>
+        </div>
+      )}
     </div>
   );
 }
@@ -108,5 +130,23 @@ export function Timeline({ p }: { p: Passport }) {
         );
       })}
     </ol>
+  );
+}
+
+export function Insights({ p }: { p: Passport }) {
+  const tone = { ok: "bg-ok text-white", warn: "bg-warn text-white", info: "bg-brand-soft text-brand" } as const;
+  const icon = { ok: "✓", warn: "!", info: "i" } as const;
+  return (
+    <ul className="divide-y divide-line">
+      {passportInsights(p).map((i) => (
+        <li key={i.title} className="flex gap-3 px-5 py-3">
+          <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[0.7rem] font-bold ${tone[i.tone]}`}>{icon[i.tone]}</span>
+          <div>
+            <div className="text-sm font-semibold">{i.title}</div>
+            <div className="text-sm text-ink-2">{i.detail}</div>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

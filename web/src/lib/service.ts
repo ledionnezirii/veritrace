@@ -10,6 +10,7 @@ import {
   EVENTS,
   allowedEvents,
   canCreateSecondLife,
+  euBatteryStatus,
   newPassportId,
   nextEventId,
   type EvidenceRef,
@@ -31,6 +32,16 @@ function num(fd: FormData, key: string, min: number, max: number, label: string)
   const v = Number(str(fd, key));
   if (!Number.isFinite(v) || v < min || v > max) throw new UserError(`${label} must be between ${min} and ${max}.`);
   return Math.round(v * 100) / 100;
+}
+
+/** Optional number: undefined when the field is empty. */
+function optNum(fd: FormData, key: string, min: number, max: number, label: string): number | undefined {
+  return str(fd, key) === "" ? undefined : num(fd, key, min, max, label);
+}
+
+/** Drops undefined values so the canonical JSON has no empty keys. */
+function compact<T extends Record<string, unknown>>(o: T): T {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && !(typeof v === "object" && v !== null && !Array.isArray(v) && Object.keys(v).length === 0))) as T;
 }
 
 function date(fd: FormData, key: string): string {
@@ -133,8 +144,23 @@ export async function registerBatteryFor(org: Org, fd: FormData): Promise<string
       nominal_capacity_kwh: num(fd, "nominal_capacity_kwh", 1, 300, "Nominal capacity"),
       nominal_voltage_v: num(fd, "nominal_voltage_v", 12, 1200, "Nominal voltage"),
       mass_kg: num(fd, "mass_kg", 1, 2000, "Mass"),
+      ...compact({
+        voltage_min_v: optNum(fd, "voltage_min_v", 1, 1200, "Minimum voltage"),
+        voltage_max_v: optNum(fd, "voltage_max_v", 1, 1500, "Maximum voltage"),
+        expected_lifetime_cycles: optNum(fd, "expected_lifetime_cycles", 1, 20000, "Expected lifetime"),
+        carbon_footprint_kg_co2e_per_kwh: optNum(fd, "carbon_footprint_kg_co2e_per_kwh", 0, 1000, "Carbon footprint"),
+        recycled_content_percent: compact({
+          cobalt: optNum(fd, "recycled_cobalt", 0, 100, "Recycled cobalt"),
+          lithium: optNum(fd, "recycled_lithium", 0, 100, "Recycled lithium"),
+          nickel: optNum(fd, "recycled_nickel", 0, 100, "Recycled nickel"),
+        }),
+        critical_raw_materials: str(fd, "critical_raw_materials", 300)
+          ? str(fd, "critical_raw_materials", 300).split(",").map((m) => m.trim()).filter(Boolean)
+          : undefined,
+      }),
     },
     status: "manufactured",
+    eu_battery_status: "original",
     current_application: "Electric vehicle traction battery",
     current_operator: orgRef(org),
     lineage: { previous_passport: null, successor_passport: null },
@@ -221,6 +247,7 @@ export async function addEventFor(org: Org, fd: FormData): Promise<string> {
   const next: Passport = {
     ...passport,
     status: def.status ?? passport.status,
+    eu_battery_status: euBatteryStatus(def.status ?? passport.status),
     current_operator: operator,
     lifecycle_events: [...passport.lifecycle_events, event],
   };
@@ -263,6 +290,7 @@ export async function createSecondLifeFor(org: Org, fd: FormData): Promise<strin
     demo_notice: DEMO_NOTICE,
     battery: { ...original.battery, category: "Repurposed EV battery (second life)" },
     status: "second_life",
+    eu_battery_status: "repurposed",
     current_application: application,
     current_operator: orgRef(org),
     lineage: { previous_passport: originalRef, successor_passport: null },
@@ -303,6 +331,7 @@ export async function createSecondLifeFor(org: Org, fd: FormData): Promise<strin
   const closed: Passport = {
     ...original,
     status: "repurposed",
+    eu_battery_status: "repurposed",
     current_operator: orgRef(org),
     lineage: { ...original.lineage, successor_passport: { tar_id: tarNew.id, passport_id: passportId } },
     lifecycle_events: [

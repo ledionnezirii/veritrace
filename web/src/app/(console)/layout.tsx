@@ -17,6 +17,9 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
             <Link href="/" className="hover:text-white">
               Dashboard
             </Link>
+            <Link href="/verify" className="hover:text-white">
+              Verify
+            </Link>
             {org.role === "manufacturer" && (
               <Link href="/batteries/new" className="hover:text-white">
                 Register battery

@@ -46,18 +46,34 @@ async function send(method: "POST" | "PUT", url: string, payload: unknown): Prom
   if (!sameHash(tar.checksum, sha256Text(body))) {
     throw new RegistryError(`Checksum mismatch: Registry returned ${tar.checksum}, expected ${sha256Text(body)}`);
   }
-  // The Registry swallows on-chain push errors on PUT, so confirm the version actually landed on-chain.
-  const { address } = parseTarId(tar.id);
-  const [total, onchain] = await Promise.all([
-    chain.readContract({ address, abi: tarAbi, functionName: "totalVersions" }),
-    chain.readContract({ address, abi: tarAbi, functionName: "getChecksum", args: [BigInt(tar.version - 1)] }),
-  ]);
-  if (Number(total) !== tar.version || !sameHash(onchain, tar.checksum)) {
-    throw new RegistryError(
-      `Version ${tar.version} is not anchored on-chain (contract has ${total} versions, checksum ${onchain}).`,
-    );
-  }
+  await confirmOnchain(tar);
   return { ...tar, body };
+}
+
+/**
+ * The Registry swallows on-chain push errors on PUT, so confirm the version actually landed.
+ * On a public testnet the transaction may need a few seconds, so poll before giving up.
+ */
+async function confirmOnchain(tar: TarRecord, timeoutMs = Number(process.env.CHAIN_CONFIRM_TIMEOUT_MS ?? 60_000)) {
+  const { address } = parseTarId(tar.id);
+  const deadline = Date.now() + timeoutMs;
+  let last = "no response";
+  while (true) {
+    try {
+      const total = Number(await chain.readContract({ address, abi: tarAbi, functionName: "totalVersions" }));
+      if (total >= tar.version) {
+        const onchain = await chain.readContract({ address, abi: tarAbi, functionName: "getChecksum", args: [BigInt(tar.version - 1)] });
+        if (sameHash(onchain, tar.checksum)) return;
+        throw new RegistryError(`On-chain checksum ${onchain} differs from Registry checksum ${tar.checksum} for version ${tar.version}.`);
+      }
+      last = `contract has ${total} versions`;
+    } catch (e) {
+      if (e instanceof RegistryError) throw e;
+      last = (e as Error).message.split("\n")[0]; // contract not readable yet
+    }
+    if (Date.now() > deadline) throw new RegistryError(`Version ${tar.version} was not anchored on-chain in time (${last}).`);
+    await new Promise((r) => setTimeout(r, 1500));
+  }
 }
 
 export function registerTar(payload: unknown): Promise<WriteResult> {

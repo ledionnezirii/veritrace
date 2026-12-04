@@ -11,7 +11,10 @@
     "db:push": "drizzle-kit push --force",
     "db:seed": "tsx scripts/seed.ts",
     "setup": "npm run db:push && npm run db:seed",
-    "demo:journey": "tsx scripts/demo-journey.ts"
+    "demo:journey": "tsx scripts/demo-journey.ts",
+    "demo:reset": "tsx scripts/reset.ts",
+    "demo:fresh": "npm run demo:reset && npm run demo:journey",
+    "test:e2e": "tsx scripts/e2e.ts"
   },
   "dependencies": {
     "canonicalize": "^5.1.0",
@@ -32,6 +35,7 @@
     "drizzle-kit": "^0.31.11",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
+    "playwright-core": "^1.65.2",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5"
