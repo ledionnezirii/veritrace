@@ -3,6 +3,7 @@ import Link from "next/link";
 import { DATA_LABELS, EVENTS, ROLE_LABELS, STAGES, chronological, passportInsights, type Passport } from "@/lib/passport";
 import { shortHash } from "@/lib/chain";
 import { fmtDate, t, type Lang } from "@/lib/i18n";
+import { HEALTH_BANDS, batteryStory, healthBand, healthReading } from "@/lib/story";
 import { ClaimBadge, Spec } from "./ui";
 import { EvidenceCheck } from "./verify";
 
@@ -18,7 +19,7 @@ export function Specs({ p, lang = "en" }: { p: Passport; lang?: Lang }) {
       <Spec label={L("Nominal voltage")}>{b.nominal_voltage_v} V</Spec>
       <Spec label={L("Mass")}>{b.mass_kg} kg</Spec>
       <Spec label={L("Production date")}>{fmtDate(lang, b.production_date)}</Spec>
-      <Spec label={L("Made in")}>{b.production_country}</Spec>
+      <Spec label={L("Made in")}>{L(b.production_country)}</Spec>
       <Spec label={L("Category")}>{L(b.category)}</Spec>
       <Spec label={L("EU battery status")}>
         <span className="capitalize-first inline-block">{L(p.eu_battery_status ?? "original")}</span>
@@ -134,6 +135,77 @@ export function Timeline({ p, lang = "en" }: { p: Passport; lang?: Lang }) {
         );
       })}
     </ol>
+  );
+}
+
+const BAND_COLORS = { ok: "bg-ok", warn: "bg-warn", info: "bg-brand", bad: "bg-bad" } as const;
+const BAND_TEXT = { ok: "text-ok", warn: "text-warn", info: "text-brand", bad: "text-bad" } as const;
+
+/** Health gauge plus the battery's story in plain words: the first thing a non-expert reads. */
+export function AtAGlance({ p, previous, lang = "en" }: { p: Passport; previous?: Passport | null; lang?: Lang }) {
+  const L = (s: string, v?: Record<string, string | number>) => t(lang, s, v);
+  const health = healthReading(p, previous);
+  const soh = Number(health?.event.data?.soh_percent);
+  const hasSoh = health && Number.isFinite(soh);
+  const band = hasSoh ? healthBand(soh) : null;
+  const usable = health?.event.data?.usable_capacity_kwh;
+  const story = batteryStory(p, lang, previous);
+  // Gauge segments, left to right: recycling < 50 ≤ second life < 70 ≤ ageing < 80 ≤ good
+  const segments = [...HEALTH_BANDS].reverse().map((b, i, all) => ({ ...b, width: (all[i + 1]?.min ?? 100) - b.min }));
+
+  return (
+    <div className="grid gap-5 p-5 sm:grid-cols-[minmax(0,15rem)_1fr]">
+      <div>
+        <div className="label">{L("Battery health")}</div>
+        {hasSoh ? (
+          <>
+            <div className="mt-1 flex items-baseline gap-2">
+              <span className={`font-mono text-4xl font-bold ${BAND_TEXT[band!.tone]}`}>{soh}%</span>
+              <span className="text-sm text-muted">{L("of original")}</span>
+            </div>
+            <div className={`mt-1 text-sm font-semibold ${BAND_TEXT[band!.tone]}`}>{L(band!.label)}</div>
+            <div className="relative mt-3" aria-hidden>
+              <div className="flex h-2.5 overflow-hidden rounded-full">
+                {segments.map((s) => (
+                  <div key={s.min} className={`${BAND_COLORS[s.tone]} ${s.tone === band!.tone ? "" : "opacity-25"}`} style={{ width: `${s.width}%` }} />
+                ))}
+              </div>
+              <div className="absolute -top-1 h-[1.1rem] w-1 -translate-x-1/2 rounded-full bg-ink ring-2 ring-card" style={{ left: `${Math.min(100, Math.max(0, soh))}%` }} />
+            </div>
+            <div className="mt-1 flex justify-between font-mono text-[0.6rem] text-muted">
+              <span>0</span>
+              <span>50</span>
+              <span>70</span>
+              <span>80</span>
+              <span>100</span>
+            </div>
+            <p className="mt-2 text-xs text-muted">
+              {L("Measured by {o}, an independent lab, on {d}", { o: health!.event.organisation.name, d: fmtDate(lang, health!.event.occurred_at) })}
+              {usable !== undefined && <> · {L("{u} of {n} kWh usable", { u: usable, n: p.battery.nominal_capacity_kwh })}</>}
+              {health!.fromPassport && <> · {L("recorded in passport {id}", { id: health!.fromPassport })}</>}
+            </p>
+          </>
+        ) : (
+          <>
+            <div className="mt-1 font-mono text-4xl font-bold text-muted">—</div>
+            <div className="mt-1 text-sm font-semibold text-warn">{L("Not independently tested yet")}</div>
+            <p className="mt-2 text-xs text-muted">{L("Before buying, ask for an independent health test. It will appear here, anchored on-chain.")}</p>
+          </>
+        )}
+      </div>
+      <div className="sm:border-l sm:border-line sm:pl-5">
+        <div className="label">{L("Its story in short")}</div>
+        <ul className="mt-2 space-y-1.5 text-[0.95rem] leading-snug">
+          {story.map((s) => (
+            <li key={s} className="flex gap-2">
+              <span className="mt-[0.55rem] h-1.5 w-1.5 shrink-0 rounded-full bg-ink/40" aria-hidden />
+              <span>{s}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-xs text-muted">{L("Written automatically from the anchored record. The full evidence is below.")}</p>
+      </div>
+    </div>
   );
 }
 

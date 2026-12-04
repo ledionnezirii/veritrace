@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { Insights, Lineage, Specs, Timeline } from "@/components/passport-view";
+import { AtAGlance, Insights, Lineage, Specs, Timeline } from "@/components/passport-view";
+import { ShareButton } from "@/components/share-button";
 import { Card, CardHeader, DemoBanner, Logo, StatusBadge } from "@/components/ui";
 import { VerifyPanel, VersionHistory } from "@/components/verify";
 import { LANGS, pickLang, t } from "@/lib/i18n";
-import { latestAssessment } from "@/lib/passport";
+import { publicBaseUrl } from "@/lib/server";
+import { healthReading } from "@/lib/story";
 import { getBatteryByPassport, getVersions } from "@/lib/queries";
 
 export async function generateMetadata({ params }: PageProps<"/p/[passportId]">): Promise<Metadata> {
@@ -22,8 +24,13 @@ export default async function PublicPassport({ params, searchParams }: PageProps
   const row = await getBatteryByPassport(decodeURIComponent(passportId));
   if (!row) notFound();
   const p = row.payload;
-  const versions = await getVersions(row.id);
-  const soh = latestAssessment(p);
+  const [versions, previousRow, base] = await Promise.all([
+    getVersions(row.id),
+    p.lineage.previous_passport ? getBatteryByPassport(p.lineage.previous_passport.passport_id) : null,
+    publicBaseUrl(),
+  ]);
+  const previous = previousRow?.payload ?? null;
+  const soh = healthReading(p, previous)?.event;
   const third = p.lifecycle_events.filter((e) => e.claim_type === "third_party_assessment").length;
   const orgs = new Set(p.lifecycle_events.map((e) => e.organisation.id)).size;
   const here = (pid: string) => `/p/${encodeURIComponent(pid)}?lang=${lang}`;
@@ -56,6 +63,13 @@ export default async function PublicPassport({ params, searchParams }: PageProps
               <StatusBadge status={p.status} lang={lang} />
               {p.battery.chemistry} · {p.battery.nominal_capacity_kwh} kWh · {p.battery.manufacturer.name}
             </div>
+            <ShareButton
+              url={`${base}/p/${encodeURIComponent(p.passport_id)}?lang=${lang}`}
+              title={L("Battery passport {id}: health, history and on-chain proof", { id: p.passport_id })}
+              label={`↗ ${L("Share with a buyer")}`}
+              copiedLabel={L("Link copied")}
+              className="no-print mt-4 w-full rounded-xl border border-line-2 bg-white px-4 py-2.5 text-sm font-semibold hover:border-ink sm:w-auto"
+            />
           </div>
           <div className="grid grid-cols-3 divide-x divide-line border-t border-line text-center">
             <div className="p-3">
@@ -74,6 +88,11 @@ export default async function PublicPassport({ params, searchParams }: PageProps
               <div className="text-[0.65rem] text-muted">{L("organisations")}</div>
             </div>
           </div>
+        </Card>
+
+        <Card>
+          <CardHeader title={L("In short")} hint={L("Health and history in plain words")} />
+          <AtAGlance p={p} previous={previous} lang={lang} />
         </Card>
 
         <VerifyPanel tarId={row.tarId} version={row.currentVersion} displayed={p} lang={lang} />

@@ -16,9 +16,12 @@ A buyer scans a QR code, and their own browser recomputes each record's fingerpr
 - **Passport lineage**: a second-life operator registers a *new* passport that references the original TAR, and the original is closed with a forward link.
 - **Verification in the browser**: `SHA-256(JCS(payload))` is compared with `getChecksum(version)` read directly from the TAR's smart contract, for the latest version and for every earlier one.
 - **Independent verifier** (`/verify`) rebuilds any passport using only the Compellio Registry (`/find`, version reads) and the chain. The VERITRACE database is not involved.
+- **In short**: a health gauge (independent SoH, with typical guidance: good for an EV, ageing, second life, recycling) and the battery's story in plain sentences, written automatically from the anchored record in English or Albanian. Second-life passports show the health measured in the first life.
 - **Buyer checklist**: plain-language facts derived from the anchored record, such as assessment recency, evidence coverage, gaps in the history and handovers.
 - **Tamper-resistant writes**: before every new version the stored copy is checked against the on-chain checksum, so an altered database row can never be re-anchored as valid. Demo tools simulate tampering and restore from the Registry.
 - **Public passport in English and Albanian**: the language follows the phone's settings and can be switched with the EN | SQ toggle.
+- **Share with a buyer** on the public page (the phone's share sheet, or the link is copied), and an **embeddable listing badge** (`/badge/<passport-id>`, SVG) that sellers paste into used-car or battery listings. It links buyers to the verifiable passport.
+- **Dashboard search and filters** by passport ID, model, operator, TAR id and status, plus "operated by us".
 - **Printable QR label** for the physical battery (`/label/<id>`).
 - **Public JSON API** for integrators: `GET /api/passports` and `GET /api/passports/<passport-id>`, which includes everything needed to verify the passport independently.
 
@@ -36,7 +39,7 @@ npm run demo:journey          # optional: full demo scenario on the real Registr
 npm run dev                   # http://localhost:5016
 ```
 
-Other scripts: `npm run demo:fresh` (clean DB + demo data) and `npm run test:e2e` (drives every form in Chrome, 17 checks).
+Other scripts: `npm run demo:fresh` (clean DB + demo data) and `npm run test:e2e` (drives every form in Chrome, 18 checks).
 Testnet (Etherlink Shadownet, chain 127823): fund the wallet in `.env.testnet` from the faucet, then run `./network.sh testnet`, restart `npm run dev`, and run `npm run demo:fresh`. The scripts read `web/.env.local`, so they use the same chain as the app. On testnet the whole demo journey (3 passports, 22 versions) takes about 2 minutes and costs about 0.25 test XTZ. Every TAR contract links to the Etherlink explorer. Run `./network.sh local` to go back to Anvil.
 
 Switch between the demo organisations with **Acting as** in the header. The QR code on each passport opens the public page `/p/<passport-id>` and uses your LAN IP, so a phone on the same Wi-Fi can scan it.

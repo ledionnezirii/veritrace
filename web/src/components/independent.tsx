@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EVENTS, chronological, type Passport } from "@/lib/passport";
-import { Insights, Lineage, Specs, Timeline } from "./passport-view";
+import { AtAGlance, Insights, Lineage, Specs, Timeline } from "./passport-view";
 import { Card, CardHeader, StatusBadge } from "./ui";
 import { VerifyPanel, VersionHistory } from "./verify";
 
@@ -127,6 +127,10 @@ export function IndependentVerifier({ initial }: { initial: string }) {
           </Card>
 
           <VerifyPanel tarId={state.data.tar.id} version={state.data.tar.version} displayed={p} />
+          <Card>
+            <CardHeader title="In short" hint="Health and history in plain words, from this record only" />
+            <AtAGlance p={p} />
+          </Card>
           <Card>
             <CardHeader title="Buyer checklist" hint="Derived only from the anchored record" />
             <Insights p={p} />

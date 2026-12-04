@@ -2,11 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DemoTools, EventForm, SecondLifeForm } from "@/components/forms";
 import { DEMO_TOOLS } from "@/lib/service";
-import { Insights, Lineage, Specs, Timeline } from "@/components/passport-view";
+import { AtAGlance, Insights, Lineage, Specs, Timeline } from "@/components/passport-view";
+import { CopyButton } from "@/components/share-button";
 import { Card, CardHeader, Spec, StatusBadge } from "@/components/ui";
 import { VerifyPanel, VersionHistory } from "@/components/verify";
-import { ROLE_LABELS, allowedEvents, canCreateSecondLife, latestAssessment } from "@/lib/passport";
-import { getBattery, getVersions, qrSvg } from "@/lib/queries";
+import { ROLE_LABELS, allowedEvents, canCreateSecondLife } from "@/lib/passport";
+import { getBattery, getBatteryByPassport, getVersions, qrSvg } from "@/lib/queries";
+import { healthReading } from "@/lib/story";
 import { currentOrg, listOrgs, publicBaseUrl } from "@/lib/server";
 
 export default async function BatteryPage({ params }: PageProps<"/batteries/[id]">) {
@@ -15,12 +17,21 @@ export default async function BatteryPage({ params }: PageProps<"/batteries/[id]
   if (!row) notFound();
   const p = row.payload;
 
-  const [org, orgs, versions, base] = await Promise.all([currentOrg(), listOrgs(), getVersions(row.id), publicBaseUrl()]);
+  const [org, orgs, versions, base, previousRow] = await Promise.all([
+    currentOrg(),
+    listOrgs(),
+    getVersions(row.id),
+    publicBaseUrl(),
+    p.lineage.previous_passport ? getBatteryByPassport(p.lineage.previous_passport.passport_id) : null,
+  ]);
+  const previous = previousRow?.payload ?? null;
   const publicUrl = `${base}/p/${encodeURIComponent(p.passport_id)}`;
   const qr = await qrSvg(publicUrl);
   const types = allowedEvents(org, p);
   const secondLife = canCreateSecondLife(org, p);
-  const soh = latestAssessment(p);
+  const soh = healthReading(p, previous)?.event;
+  const badgeUrl = `${base}/badge/${encodeURIComponent(p.passport_id)}`;
+  const badgeHtml = `<a href="${publicUrl}"><img src="${badgeUrl}" alt="VERITRACE EV battery passport ${p.passport_id}"></a>`;
 
   return (
     <div className="space-y-6">
@@ -69,6 +80,11 @@ export default async function BatteryPage({ params }: PageProps<"/batteries/[id]
 
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">
+          <Card>
+            <CardHeader title="In short" hint="What a buyer reads first on the public passport" />
+            <AtAGlance p={p} previous={previous} />
+          </Card>
+
           <Card>
             <CardHeader title="Battery identity & specifications" hint="Declared by the manufacturer at registration" />
             <div className="p-5">
@@ -137,6 +153,20 @@ export default async function BatteryPage({ params }: PageProps<"/batteries/[id]
           <Card>
             <CardHeader title="Version history" hint="Every earlier version stays readable in the Registry" />
             <VersionHistory tarId={row.tarId} rows={versions} />
+          </Card>
+
+          <Card>
+            <CardHeader title="Badge for sales listings" hint="Paste into a used-car or battery listing. It links buyers to this verifiable passport." />
+            <div className="space-y-3 p-5">
+              <a href={publicUrl} target="_blank" className="block">
+                {/* eslint-disable-next-line @next/next/no-img-element -- dynamic SVG badge */}
+                <img src={`/badge/${encodeURIComponent(p.passport_id)}`} alt={`Listing badge for ${p.passport_id}`} className="max-w-full" />
+              </a>
+              <div className="flex items-start gap-2">
+                <code className="hash min-w-0 flex-1 rounded-lg bg-paper p-2 text-[0.7rem] text-ink-2">{badgeHtml}</code>
+                <CopyButton text={badgeHtml} className="shrink-0 rounded-lg border border-line-2 bg-white px-3 py-1.5 text-xs font-semibold hover:border-ink" />
+              </div>
+            </div>
           </Card>
 
           <Card className="space-y-3 p-5">

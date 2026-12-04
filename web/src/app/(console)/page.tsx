@@ -1,11 +1,16 @@
 import Link from "next/link";
 import { Card, CardHeader, StatusBadge } from "@/components/ui";
-import { latestAssessment } from "@/lib/passport";
+import { STATUS_LABELS, type BatteryStatus } from "@/lib/passport";
+import { healthReading } from "@/lib/story";
 import { listBatteries, recentActivity, versionCount } from "@/lib/queries";
 import { currentOrg, getProfileTarId, listOrgs } from "@/lib/server";
 
-export default async function Dashboard() {
-  const [rows, activity, versions, org, profile, orgs] = await Promise.all([
+export default async function Dashboard({ searchParams }: PageProps<"/">) {
+  const sp = await searchParams;
+  const q = typeof sp.q === "string" ? sp.q.trim() : "";
+  const status = typeof sp.status === "string" && sp.status in STATUS_LABELS ? (sp.status as BatteryStatus) : "";
+  const mine = sp.mine === "1";
+  const [allRows, activity, versions, org, profile, orgs] = await Promise.all([
     listBatteries(),
     recentActivity(),
     versionCount(),
@@ -13,7 +18,18 @@ export default async function Dashboard() {
     getProfileTarId(),
     listOrgs(),
   ]);
-  const secondLife = rows.filter((r) => r.payload.lineage.previous_passport).length;
+  const secondLife = allRows.filter((r) => r.payload.lineage.previous_passport).length;
+  const byPassport = new Map(allRows.map((r) => [r.passportId, r.payload]));
+  const needle = q.toLowerCase();
+  const rows = allRows.filter((r) => {
+    const p = r.payload;
+    if (status && p.status !== status) return false;
+    if (mine && p.current_operator.id !== org.id) return false;
+    if (!needle) return true;
+    return [r.passportId, r.tarId, p.battery.chemistry, p.battery.model, p.current_operator.name, p.current_application, p.battery.manufacturer.name]
+      .some((v) => v.toLowerCase().includes(needle));
+  });
+  const filtered = Boolean(q || status || mine);
 
   return (
     <div className="space-y-8">
@@ -33,7 +49,7 @@ export default async function Dashboard() {
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          ["Passports", rows.length],
+          ["Passports", allRows.length],
           ["Anchored versions", versions],
           ["Second-life passports", secondLife],
           ["Organisations", orgs.length],
@@ -47,8 +63,30 @@ export default async function Dashboard() {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <Card>
-          <CardHeader title="Registered batteries" hint="Newest activity first" />
-          {rows.length === 0 ? (
+          <CardHeader title="Registered batteries" hint={filtered ? `${rows.length} of ${allRows.length} shown` : "Newest activity first"} />
+          <form className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3 text-sm" role="search">
+            <input name="q" defaultValue={q} placeholder="Search passport ID, model, operator, TAR…" className="input min-w-0 flex-1 basis-56 !py-1.5" />
+            <select name="status" defaultValue={status} className="input !w-auto !py-1.5" aria-label="Status">
+              <option value="">All statuses</option>
+              {Object.entries(STATUS_LABELS).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+            <label className="flex items-center gap-1.5 text-ink-2">
+              <input type="checkbox" name="mine" value="1" defaultChecked={mine} /> Operated by {org.name}
+            </label>
+            <button className="rounded-lg bg-ink px-3 py-1.5 font-semibold text-white hover:bg-brand">Filter</button>
+            {filtered && (
+              <Link href="/" className="text-muted underline hover:text-ink">
+                Clear
+              </Link>
+            )}
+          </form>
+          {allRows.length > 0 && rows.length === 0 ? (
+            <p className="px-5 py-10 text-center text-muted">No passports match these filters.</p>
+          ) : rows.length === 0 ? (
             <p className="px-5 py-10 text-center text-muted">
               No passports yet. {org.role === "manufacturer" ? "Register the first battery." : "Switch to Demo Cells GmbH to register one."}
             </p>
@@ -66,7 +104,8 @@ export default async function Dashboard() {
                 </thead>
                 <tbody className="divide-y divide-line">
                   {rows.map((r) => {
-                    const soh = latestAssessment(r.payload)?.data?.soh_percent;
+                    const prev = r.payload.lineage.previous_passport;
+                    const soh = healthReading(r.payload, prev ? byPassport.get(prev.passport_id) : null)?.event.data?.soh_percent;
                     return (
                       <tr key={r.id} className="hover:bg-paper">
                         <td className="px-5 py-3">
