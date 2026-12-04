@@ -1,0 +1,54 @@
+# VERITRACE EV local infrastructure
+#   registry-api  Compellio Registry API (DCAP.Web)  -> http://localhost:6060  (Swagger: /swagger)
+#   ethereum      Local Anvil test chain (id 31337)  -> http://localhost:8545
+#   (No local explorer: the Otterscan image is ~4 GB. Use the Etherlink Shadownet explorer for testnet runs.)
+#   db            PostgreSQL for the VERITRACE app   -> localhost:5440
+#
+# Based on github.com/compellio/DCAP.Web docker-compose.yml.
+# WARNING: the private key below is the public Anvil/Hardhat test key. Local chain ONLY.
+# For a live testnet, set DCAP_PRIVATE_KEY / DCAP_BLOCKCHAIN_URL / DCAP_BLOCKCHAIN_ID in .env (git-ignored).
+name: veritrace
+services:
+  registry-api:
+    image: ghcr.io/compellio/dcap-web:latest
+    depends_on: [ethereum]
+    ports:
+      - "6060:8080"
+    environment:
+      DCAP__PrivateKey: ${DCAP_PRIVATE_KEY:-0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80}
+      DCAP__BlockchainUrl: ${DCAP_BLOCKCHAIN_URL:-http://ethereum:8545/}
+      DCAP__BlockchainId: ${DCAP_BLOCKCHAIN_ID:-31337}
+      DCAP__UriPrefix: ${DCAP_URI_PREFIX:-http://localhost:6060/api/v1/TAR/}
+      ASPNETCORE_ENVIRONMENT: Development
+    volumes:
+      - registry-data:/data
+    restart: unless-stopped
+
+  ethereum:
+    image: ghcr.io/foundry-rs/foundry:stable
+    entrypoint: ["anvil"]
+    command: ["--host", "0.0.0.0", "--state", "/state/anvil.json", "--preserve-historical-states"]
+    stop_grace_period: 30s
+    user: root
+    ports:
+      - "8545:8545"
+    volumes:
+      - anvil-state:/state
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: veritrace
+      POSTGRES_PASSWORD: veritrace
+      POSTGRES_DB: veritrace
+    ports:
+      - "5440:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  registry-data:
+  anvil-state:
+  pg-data:
