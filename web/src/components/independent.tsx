@@ -6,8 +6,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EVENTS, chronological, type Passport } from "@/lib/passport";
-import { AtAGlance, Insights, Lineage, Specs, Timeline } from "./passport-view";
-import { Card, CardHeader, StatusBadge } from "./ui";
+import { AtAGlance, Insights, Lineage, Nameplate, Specs, Timeline } from "./passport-view";
+import { Card, CardHeader } from "./ui";
 import { VerifyPanel, VersionHistory } from "./verify";
 
 type Tar = { id: string; version: number; checksum: string; data: unknown };
@@ -97,7 +97,7 @@ export function IndependentVerifier({ initial }: { initial: string }) {
           placeholder="Passport ID (VT-2021-NMC-…) or TAR ID (urn:tar:eip155…)"
           className="input flex-1 font-mono"
         />
-        <button className="rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand">Verify</button>
+        <button className="rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-white hover:bg-ink-2">Verify</button>
       </form>
 
       {state.loading && <p className="text-sm text-muted">Reading the Registry and the blockchain…</p>}
@@ -105,26 +105,19 @@ export function IndependentVerifier({ initial }: { initial: string }) {
 
       {state.data && p && (
         <>
-          <Card className="p-5">
-            <div className="label">Read directly from the Compellio Registry</div>
-            <h2 className="mt-1 break-all font-mono text-xl font-semibold">{p.passport_id}</h2>
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-2">
-              <StatusBadge status={p.status} />
-              {p.battery.chemistry} · {p.battery.nominal_capacity_kwh} kWh · operated by {p.current_operator.name}
+          <Nameplate p={p} title="Read directly from the Compellio Registry" />
+          <dl className="grid gap-1 px-1 text-xs">
+            <div>
+              <dt className="label inline">TAR record </dt>
+              <dd className="hash inline">{state.data.tar.id}</dd>
             </div>
-            <dl className="mt-3 grid gap-1 text-xs">
-              <div>
-                <dt className="label inline">TAR </dt>
-                <dd className="hash inline">{state.data.tar.id}</dd>
-              </div>
-              <div>
-                <dt className="label inline">Record type </dt>
-                <dd className="inline">
-                  {state.data.profileTitle ?? "Unknown profile"} <span className="hash text-muted">({p["@context"]})</span>
-                </dd>
-              </div>
-            </dl>
-          </Card>
+            <div>
+              <dt className="label inline">Record type </dt>
+              <dd className="inline">
+                {state.data.profileTitle ?? "Unknown profile"} <span className="hash text-muted">({p["@context"]})</span>
+              </dd>
+            </div>
+          </dl>
 
           <VerifyPanel tarId={state.data.tar.id} version={state.data.tar.version} displayed={p} />
           <Card>

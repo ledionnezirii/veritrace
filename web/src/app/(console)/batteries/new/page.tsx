@@ -7,7 +7,7 @@ export default async function NewBattery() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Register a new battery</h1>
+        <h1 className="wide text-[1.75rem] font-extrabold leading-tight tracking-tight">Register a new battery</h1>
         <p className="mt-1 text-ink-2">
           Creates the battery&apos;s digital identity and registers its first passport version as a TAR in the Compellio Registry.
         </p>

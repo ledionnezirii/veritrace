@@ -2,9 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DemoTools, EventForm, SecondLifeForm } from "@/components/forms";
 import { DEMO_TOOLS } from "@/lib/service";
-import { AtAGlance, Insights, Lineage, Specs, Timeline } from "@/components/passport-view";
+import { AtAGlance, Insights, Lineage, Nameplate, Specs, Timeline } from "@/components/passport-view";
 import { CopyButton } from "@/components/share-button";
-import { Card, CardHeader, Spec, StatusBadge } from "@/components/ui";
+import { Card, CardHeader, Spec } from "@/components/ui";
 import { VerifyPanel, VersionHistory } from "@/components/verify";
 import { ROLE_LABELS, allowedEvents, canCreateSecondLife } from "@/lib/passport";
 import { getBattery, getBatteryByPassport, getVersions, qrSvg, requestsVisibleTo } from "@/lib/queries";
@@ -41,46 +41,31 @@ export default async function BatteryPage({ params }: PageProps<"/batteries/[id]
         ← All passports
       </Link>
 
-      <div className="passport-band overflow-hidden rounded-2xl text-white">
-        <div className="flex flex-col gap-6 p-6 sm:flex-row sm:items-center">
-          <div className="min-w-0 flex-1">
-            <div className="label !text-white/55">EV Battery Passport</div>
-            <h1 className="mt-1 font-mono text-2xl font-semibold sm:text-3xl">{p.passport_id}</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-white/80">
-              <StatusBadge status={p.status} />
-              <span>
-                {p.battery.manufacturer.name} · {p.battery.model}
-              </span>
-            </div>
-            <div className="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
-              <div>
-                <div className="label !text-white/55">Current operator</div>
-                <div className="font-medium">{p.current_operator.name}</div>
-              </div>
-              <div>
-                <div className="label !text-white/55">Application</div>
-                <div className="font-medium">{p.current_application}</div>
-              </div>
-              <div>
-                <div className="label !text-white/55">Latest independent SoH</div>
-                <div className="font-mono text-lg font-semibold">{soh ? `${soh.data?.soh_percent}%` : "Not assessed"}</div>
-              </div>
-            </div>
-            <div className="hash mt-4 text-white/55">{row.tarId}</div>
-          </div>
-          <div className="flex shrink-0 flex-col items-center gap-2 self-start sm:self-center">
-            <a href={publicUrl} target="_blank" className="rounded-xl bg-white p-2 text-center">
-              <div className="h-36 w-36" dangerouslySetInnerHTML={{ __html: qr }} />
-              <div className="pb-1 text-[0.65rem] font-semibold text-ink">Scan for public passport</div>
-            </a>
-            <Link href={`/label/${row.id}`} target="_blank" className="text-xs text-white/70 underline hover:text-white">
-              Print battery label
-            </Link>
-            <Link href={`/certificate/${encodeURIComponent(p.passport_id)}`} target="_blank" className="text-xs text-white/70 underline hover:text-white">
-              Health certificate (PDF)
-            </Link>
-          </div>
-        </div>
+      <Nameplate
+        p={p}
+        aside={
+          <a href={publicUrl} target="_blank" className="hidden shrink-0 text-center sm:block" title="Open the public passport">
+            <div className="h-28 w-28 rounded-md border border-line p-1" dangerouslySetInnerHTML={{ __html: qr }} />
+            <div className="mt-1 text-[0.7rem] font-medium text-ink-2">Scan for public passport</div>
+          </a>
+        }
+      />
+      <div className="-mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+        <span className="text-ink-2">
+          Latest independent SoH: <span className="font-semibold text-ink">{soh ? `${soh.data?.soh_percent}%` : "not assessed"}</span>
+        </span>
+        <span className="hash text-muted">{row.tarId}</span>
+        <span className="ml-auto flex gap-4">
+          <a href={publicUrl} target="_blank" className="font-medium text-brand underline-offset-2 hover:underline sm:hidden">
+            Public passport
+          </a>
+          <Link href={`/label/${row.id}`} target="_blank" className="font-medium text-brand underline-offset-2 hover:underline">
+            Print battery label
+          </Link>
+          <Link href={`/certificate/${encodeURIComponent(p.passport_id)}`} target="_blank" className="font-medium text-brand underline-offset-2 hover:underline">
+            Health certificate
+          </Link>
+        </span>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
@@ -91,7 +76,7 @@ export default async function BatteryPage({ params }: PageProps<"/batteries/[id]
           </Card>
 
           <Card>
-            <CardHeader title="Battery identity & specifications" hint="Declared by the manufacturer at registration" />
+            <CardHeader title="All specifications" hint="Declared by the manufacturer at registration, including the EU passport fields" />
             <div className="p-5">
               <Specs p={p} />
             </div>

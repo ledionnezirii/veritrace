@@ -4,8 +4,60 @@ import { DATA_LABELS, EVENTS, ROLE_LABELS, STAGES, chronological, passportInsigh
 import { shortHash } from "@/lib/chain";
 import { fmtDate, t, type Lang } from "@/lib/i18n";
 import { HEALTH_BANDS, batteryStory, healthBand, healthReading } from "@/lib/story";
-import { ClaimBadge, Spec } from "./ui";
+import { ClaimBadge, Spec, StatusBadge } from "./ui";
+import type { ReactNode } from "react";
 import { EvidenceCheck } from "./verify";
+
+/**
+ * The passport as a rating plate: identity and ratings in ruled cells, the way they are stamped
+ * on the label of a real traction battery. Shared by the public passport, the console and the verifier.
+ */
+export function Nameplate({ p, lang = "en", aside, title }: { p: Passport; lang?: Lang; aside?: ReactNode; title?: string }) {
+  const L = (s: string) => t(lang, s);
+  const b = p.battery;
+  const cells: [string, ReactNode][] = [
+    [L("Manufacturer"), b.manufacturer.name],
+    [L("Model"), b.model],
+    [L("Chemistry"), b.chemistry],
+    [L("Nominal capacity"), `${b.nominal_capacity_kwh} kWh`],
+    [L("Nominal voltage"), `${b.nominal_voltage_v} V`],
+    [L("Mass"), `${b.mass_kg} kg`],
+    [L("Production date"), fmtDate(lang, b.production_date)],
+    [L("Current operator"), p.current_operator.name],
+  ];
+  return (
+    <div className="plate">
+      <div className="flex items-start gap-4 px-4 pb-4 pt-3.5 sm:px-5">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-ink-2">{title ?? L("EV battery passport")}</span>
+            <StatusBadge status={p.status} lang={lang} />
+          </div>
+          <h1 className="wide mt-2 text-[1.45rem] font-extrabold leading-tight tracking-tight sm:text-[1.9rem]">
+            {/* break only at the hyphens of the ID */}
+            {p.passport_id.split("-").map((part, i) => (
+              <span key={i}>
+                {i > 0 && <>-<wbr /></>}
+                {part}
+              </span>
+            ))}
+          </h1>
+        </div>
+        {aside}
+      </div>
+      <dl className="plate-grid grid-cols-2 sm:grid-cols-4">
+        {cells.map(([k, v]) => (
+          <div key={k}>
+            <dt className="text-[0.75rem] text-muted">{k}</dt>
+            <dd className="mt-0.5 font-semibold leading-snug [overflow-wrap:anywhere]">
+              {v}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
 
 export function Specs({ p, lang = "en" }: { p: Passport; lang?: Lang }) {
   const b = p.battery;
@@ -179,7 +231,7 @@ export function HealthGauge({ p, previous, lang = "en", requestHref, size = "md"
             <div className="absolute -top-1 h-[1.1rem] w-1 -translate-x-1/2 rounded-full bg-ink ring-2 ring-card" style={{ left: `${Math.min(100, Math.max(0, soh))}%` }} />
           </div>
           {/* Tick labels sit at their real positions on the scale */}
-          <div className="relative mt-1 h-3 font-mono text-[0.6rem] text-muted" aria-hidden>
+          <div className="relative mt-1 h-3.5 text-[0.68rem] text-muted" aria-hidden>
             {[0, 50, 70, 80, 100].map((v) => (
               <span
                 key={v}
@@ -190,11 +242,11 @@ export function HealthGauge({ p, previous, lang = "en", requestHref, size = "md"
               </span>
             ))}
           </div>
-          <p className="mt-2 text-xs text-muted">
-            {L("Measured by {o}, an independent lab, on {d}", { o: health!.event.organisation.name, d: fmtDate(lang, health!.event.occurred_at) })}
-            {usable !== undefined && <> · {L("{u} of {n} kWh usable", { u: usable, n: p.battery.nominal_capacity_kwh })}</>}
-            {health!.fromPassport && <> · {L("recorded in passport {id}", { id: health!.fromPassport })}</>}
-          </p>
+          <ul className="mt-2 space-y-0.5 text-xs text-muted">
+            <li>{L("Measured by {o}, an independent lab, on {d}", { o: health!.event.organisation.name, d: fmtDate(lang, health!.event.occurred_at) })}</li>
+            {usable !== undefined && <li>{L("{u} of {n} kWh usable", { u: usable, n: p.battery.nominal_capacity_kwh })}</li>}
+            {health!.fromPassport && <li>{L("Recorded in passport {id}", { id: health!.fromPassport })}</li>}
+          </ul>
         </>
       ) : (
         <>
@@ -202,7 +254,7 @@ export function HealthGauge({ p, previous, lang = "en", requestHref, size = "md"
           <div className="mt-1 text-sm font-semibold text-warn">{L("Not independently tested yet")}</div>
           <p className="mt-2 text-xs text-muted">{L("Before buying, ask for an independent health test. It will appear here, anchored on-chain.")}</p>
           {requestHref && (
-            <a href={requestHref} className="no-print mt-3 inline-block rounded-lg bg-ink px-3 py-2 text-xs font-semibold text-white hover:bg-brand">
+            <a href={requestHref} className="no-print mt-3 inline-block rounded-lg bg-ink px-3 py-2 text-xs font-semibold text-white hover:bg-ink-2">
               {L("Request a test")} ↓
             </a>
           )}

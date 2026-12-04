@@ -8,7 +8,7 @@ import { t, type Lang } from "@/lib/i18n";
 function Send({ lang }: { lang: Lang }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className="w-full rounded-xl bg-ink px-4 py-3 text-sm font-semibold text-white hover:bg-brand disabled:opacity-60 sm:w-auto">
+    <button type="submit" disabled={pending} className="w-full rounded-xl bg-ink px-4 py-3 text-sm font-semibold text-white hover:bg-ink-2 disabled:opacity-60 sm:w-auto">
       {pending ? t(lang, "Sending…") : t(lang, "Send request")}
     </button>
   );
@@ -28,7 +28,7 @@ export function RequestTestForm({ passportId, labs, lang }: { passportId: string
         <select name="lab" required className="input mt-1">
           {labs.map((l) => (
             <option key={l.id} value={l.id}>
-              {l.name} · {L(l.country)}
+              {l.name} ({L(l.country)})
             </option>
           ))}
         </select>

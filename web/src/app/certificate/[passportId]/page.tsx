@@ -71,11 +71,9 @@ export default async function Certificate({ params, searchParams }: PageProps<"/
         <header className="passport-band rounded-lg px-6 py-5 text-white print:py-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Logo light />
-            <span className="rounded-full border border-white/25 px-3 py-0.5 text-[0.65rem] uppercase tracking-widest text-white/75">
-              {L("Digital battery passport")}
-            </span>
+            <span className="text-xs text-white/65">{L("Digital battery passport")}</span>
           </div>
-          <h1 className="mt-4 text-2xl font-semibold tracking-tight sm:text-3xl">{L("Battery Health Certificate")}</h1>
+          <h1 className="wide mt-4 text-2xl font-extrabold tracking-tight sm:text-3xl">{L("Battery Health Certificate")}</h1>
           <p className="mt-1 text-sm text-white/70">{L("Issued from the anchored passport record. Scan the code to see the latest version.")}</p>
         </header>
 
@@ -83,9 +81,9 @@ export default async function Certificate({ params, searchParams }: PageProps<"/
           <section className="flex flex-col-reverse gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
               <div className="label">{L("Passport ID")}</div>
-              <div className="break-all font-mono text-2xl font-bold">{p.passport_id}</div>
+              <div className="wide text-2xl font-extrabold tracking-tight [overflow-wrap:anywhere]">{p.passport_id}</div>
               <div className="mt-1 text-ink-2">
-                {b.model} · {b.chemistry} · {b.nominal_capacity_kwh} kWh · {b.nominal_voltage_v} V
+                {b.model}, {b.nominal_capacity_kwh} kWh {b.chemistry}, {b.nominal_voltage_v} V
               </div>
               <div className="text-sm text-muted">
                 {L("Made by {m} in {c} in {d}.", { m: b.manufacturer.name, c: L(b.production_country), d: fmtDate(lang, b.production_date, { month: "long", year: "numeric" }) })}

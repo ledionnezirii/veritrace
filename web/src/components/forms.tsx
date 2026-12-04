@@ -11,7 +11,7 @@ export function SubmitButton({ children, pendingText = "Anchoring on-chain…" }
     <button
       type="submit"
       disabled={pending}
-      className="inline-flex items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand disabled:opacity-60"
+      className="inline-flex items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-ink-2 disabled:opacity-60"
     >
       {pending && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
       {pending ? pendingText : children}
@@ -54,17 +54,17 @@ export function OrgSwitcher({ orgs, current }: { orgs: Org[]; current: Org }) {
   const ref = useRef<HTMLFormElement>(null);
   return (
     <form ref={ref} action={switchOrg} className="flex items-center gap-2">
-      <span className="hidden text-xs text-white/60 sm:inline">Acting as</span>
+      <span className="text-xs text-white/60">Acting as</span>
       <select
         key={current.id} // remount after the server switches organisation, so the shown value follows the cookie
         name="org"
         defaultValue={current.id}
         onChange={() => ref.current?.requestSubmit()}
-        className="max-w-[16rem] rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 text-sm text-white outline-none"
+        className="max-w-[13rem] rounded-md border border-white/25 bg-white/10 px-2 py-1.5 text-sm text-white sm:max-w-[16rem]"
       >
         {orgs.map((o) => (
           <option key={o.id} value={o.id} className="text-ink">
-            {o.name} · {ROLE_LABELS[o.role]}
+            {o.name} ({ROLE_LABELS[o.role]})
           </option>
         ))}
       </select>

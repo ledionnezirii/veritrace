@@ -11,22 +11,20 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
   return (
     <div className="min-h-screen pb-16">
       <DemoBanner />
-      <header className="passport-band px-5 pb-10 pt-4 text-white">
-        <div className="mx-auto max-w-3xl">
-          <div className="flex items-center justify-between">
-            <Link href="/">
-              <Logo light />
-            </Link>
-            <span className="rounded-full border border-white/25 px-2.5 py-0.5 text-[0.7rem] text-white/75">Independent verifier</span>
-          </div>
-          <h1 className="mt-6 text-2xl font-semibold tracking-tight">Verify any battery passport</h1>
-          <p className="mt-1 max-w-2xl text-sm text-white/75">
-            This page does not use the VERITRACE database. It reads the record from the Compellio Registry, recomputes its fingerprint in your browser, and
-            compares it with the checksum held by the record&apos;s smart contract.
-          </p>
+      <header className="bg-ink text-white">
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
+          <Link href="/" aria-label="VERITRACE EV home">
+            <Logo light />
+          </Link>
+          <span className="text-xs text-white/60">Independent verifier</span>
         </div>
       </header>
-      <main className="mx-auto -mt-5 max-w-3xl px-4">
+      <main className="mx-auto max-w-3xl space-y-4 px-4 pt-8">
+        <h1 className="wide text-[1.75rem] font-extrabold leading-tight tracking-tight">Verify any battery passport</h1>
+        <p className="max-w-[62ch] text-ink-2">
+          This page does not use the VERITRACE database. It reads the record from the Compellio Registry, recomputes its fingerprint in your browser, and
+          compares it with the checksum held by the record&apos;s smart contract.
+        </p>
         <IndependentVerifier key={initial} initial={initial} />
       </main>
     </div>

@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { AtAGlance, Insights, Lineage, Specs, Timeline } from "@/components/passport-view";
+import { AtAGlance, Insights, Lineage, Nameplate, Specs, Timeline } from "@/components/passport-view";
 import { RequestTestForm } from "@/components/request-test";
 import { ShareButton } from "@/components/share-button";
-import { Card, CardHeader, DemoBanner, Logo, StatusBadge } from "@/components/ui";
+import { Card, CardHeader, DemoBanner, Logo } from "@/components/ui";
 import { VerifyPanel, VersionHistory } from "@/components/verify";
 import { LANGS, fmtDate, pickLang, t } from "@/lib/i18n";
 import { publicBaseUrl } from "@/lib/server";
@@ -35,75 +35,48 @@ export default async function PublicPassport({ params, searchParams }: PageProps
   ]);
   const previous = previousRow?.payload ?? null;
   const reading = healthReading(p, previous);
-  const soh = reading?.event;
   // Offer a test when there is no recent independent result for this battery in its current life.
   const canRequest = (TESTABLE as readonly string[]).includes(p.status) && needsFreshTest(reading) && labs.length > 0;
-  const third = p.lifecycle_events.filter((e) => e.claim_type === "third_party_assessment").length;
-  const orgs = new Set(p.lifecycle_events.map((e) => e.organisation.id)).size;
   const here = (pid: string) => `/p/${encodeURIComponent(pid)}?lang=${lang}`;
 
   return (
     <div lang={lang} className="min-h-screen pb-16">
       <DemoBanner lang={lang} />
-      <header className="passport-band px-5 pb-20 pt-4 text-white">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+      <header className="bg-ink text-white">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
           <Logo light />
-          <div className="flex items-center gap-2">
-            <nav className="flex overflow-hidden rounded-full border border-white/25 text-[0.7rem] font-semibold" aria-label="Language">
-              {LANGS.map((l) => (
-                <Link key={l} href={`?lang=${l}`} className={`px-2.5 py-0.5 uppercase ${l === lang ? "bg-white text-ink" : "text-white/75 hover:text-white"}`}>
-                  {l}
-                </Link>
-              ))}
-            </nav>
-            <span className="hidden rounded-full border border-white/25 px-2.5 py-0.5 text-[0.7rem] text-white/75 sm:inline">{L("Public passport")}</span>
-          </div>
+          <nav className="flex rounded-md border border-white/25 p-0.5 text-xs font-semibold" aria-label="Language">
+            {LANGS.map((l) => (
+              <Link
+                key={l}
+                href={`?lang=${l}`}
+                aria-current={l === lang ? "page" : undefined}
+                className={`rounded-[4px] px-2.5 py-1 uppercase ${l === lang ? "bg-white text-ink" : "text-white/70 hover:text-white"}`}
+              >
+                {l}
+              </Link>
+            ))}
+          </nav>
         </div>
       </header>
 
-      <main className="mx-auto -mt-16 max-w-2xl space-y-5 px-4">
-        <Card className="overflow-hidden shadow-[0_12px_40px_-20px_rgba(17,26,51,0.45)]">
-          <div className="p-5">
-            <div className="label">{L("EV Battery Passport")}</div>
-            <h1 className="mt-1 break-all font-mono text-xl font-semibold">{p.passport_id}</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-2">
-              <StatusBadge status={p.status} lang={lang} />
-              {p.battery.chemistry} · {p.battery.nominal_capacity_kwh} kWh · {p.battery.manufacturer.name}
-            </div>
-          <div className="no-print mt-4 flex flex-col gap-2 sm:flex-row">
-            <ShareButton
-              url={`${base}/p/${encodeURIComponent(p.passport_id)}?lang=${lang}`}
-              title={L("Battery passport {id}: health, history and on-chain proof", { id: p.passport_id })}
-              label={`↗ ${L("Share with a buyer")}`}
-              copiedLabel={L("Link copied")}
-              className="w-full rounded-xl border border-line-2 bg-white px-4 py-2.5 text-sm font-semibold hover:border-ink sm:w-auto"
-            />
-            <Link
-              href={`/certificate/${encodeURIComponent(p.passport_id)}?lang=${lang}`}
-              className="w-full rounded-xl bg-ink px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-brand sm:w-auto"
-            >
-              📄 {L("Health certificate")}
-            </Link>
-          </div>
-          </div>
-          <div className="grid grid-cols-3 divide-x divide-line border-t border-line text-center">
-            <div className="p-3">
-              <div className="label">{L("Independent SoH")}</div>
-              <div className="mt-0.5 font-mono text-xl font-semibold">{soh ? `${soh.data?.soh_percent}%` : "—"}</div>
-              {soh && <div className="text-[0.65rem] text-muted">{soh.organisation.name}</div>}
-            </div>
-            <div className="p-3">
-              <div className="label">{L("Events")}</div>
-              <div className="mt-0.5 font-mono text-xl font-semibold">{p.lifecycle_events.length}</div>
-              <div className="text-[0.65rem] text-muted">{L("{n} independent", { n: third })}</div>
-            </div>
-            <div className="p-3">
-              <div className="label">{L("Sources")}</div>
-              <div className="mt-0.5 font-mono text-xl font-semibold">{orgs}</div>
-              <div className="text-[0.65rem] text-muted">{L("organisations")}</div>
-            </div>
-          </div>
-        </Card>
+      <main className="mx-auto max-w-2xl space-y-4 px-4 pt-5">
+        <Nameplate p={p} lang={lang} />
+        <div className="no-print grid grid-cols-2 gap-2">
+          <ShareButton
+            url={`${base}/p/${encodeURIComponent(p.passport_id)}?lang=${lang}`}
+            title={L("Battery passport {id}: health, history and on-chain proof", { id: p.passport_id })}
+            label={L("Share with a buyer")}
+            copiedLabel={L("Link copied")}
+            className="rounded-lg border border-line-2 bg-card px-3 py-2.5 text-sm font-semibold hover:border-ink"
+          />
+          <Link
+            href={`/certificate/${encodeURIComponent(p.passport_id)}?lang=${lang}`}
+            className="rounded-lg bg-ink px-3 py-2.5 text-center text-sm font-semibold text-white hover:bg-ink-2"
+          >
+            {L("Health certificate")}
+          </Link>
+        </div>
 
         <Card>
           <CardHeader title={L("In short")} hint={L("Health and history in plain words")} />
@@ -138,7 +111,7 @@ export default async function PublicPassport({ params, searchParams }: PageProps
           className="block rounded-xl border border-line-2 bg-card px-4 py-3 text-sm hover:border-ink"
         >
           <span className="font-semibold">{L("Don't trust this website?")}</span>{" "}
-          <span className="text-ink-2">{L("Rebuild this passport straight from the Compellio Registry →")}</span>
+          <span className="text-ink-2">{L("Rebuild this passport straight from the Compellio Registry.")}</span>
         </Link>
 
         <Card>
