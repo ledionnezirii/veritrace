@@ -114,7 +114,7 @@ export default async function Certificate({ params, searchParams }: PageProps<"/
             ))}
           </section>
 
-          <section className="grid gap-5 rounded-xl bg-paper p-5 sm:grid-cols-[auto_1fr] sm:items-center">
+          <section className="grid gap-5 rounded-xl bg-paper p-5 sm:grid-cols-2 sm:items-center">
             <LiveSeal tarId={row.tarId} version={row.currentVersion} displayed={p} lang={lang} />
             <dl className="grid gap-1.5 text-xs sm:border-l sm:border-line-2 sm:pl-5">
               <div>

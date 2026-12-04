@@ -286,6 +286,8 @@ const SQ: Record<string, string> = {
   "Matches the record anchored on-chain": "Përputhet me regjistrimin e ankoruar në blockchain",
   "Does NOT match the anchored record": "NUK përputhet me regjistrimin e ankoruar",
   "Checked by this device on {d}": "Kontrolluar nga kjo pajisje më {d}",
+  "The hologram appears only when the blockchain check passes. Tilt your phone to see it move.":
+    "Hologrami shfaqet vetëm kur kontrolli në blockchain kalon. Anoje telefonin që ta shohësh të lëvizë.",
   "Health certificate": "Certifikata e shëndetit",
   "both lives": "të dyja jetët",
 

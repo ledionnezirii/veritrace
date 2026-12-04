@@ -2,7 +2,7 @@
 
 // Browser-side verification: the page recomputes SHA-256(JCS(payload)) itself and
 // compares it with the checksum held by the TAR's smart contract on-chain.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPublicClient, http, sha256 } from "viem";
 import { LOCALE, t, type Lang } from "@/lib/i18n";
 import { CHAIN_NAMES, EXPLORERS, parseTarId, payloadChecksum, sameHash, shortHash, tarAbi } from "@/lib/chain";
@@ -282,9 +282,12 @@ export function EvidenceCheck({ expected, filename, lang = "en" }: { expected: s
 /**
  * Round seal for the certificate. It runs the same three checks as VerifyPanel when the page
  * opens, so a printed or saved copy shows the result of the check made at that moment.
+ * Only a passing check turns on the holographic foil: unlike a printed hologram, it cannot be
+ * copied, because it is earned again from the blockchain every time the page opens.
  */
 export function LiveSeal({ tarId, version, displayed, lang = "en" }: { tarId: string; version: number; displayed: unknown; lang?: Lang }) {
   const [state, setState] = useState<{ ok: boolean | null; at: string | null }>({ ok: null, at: null });
+  const seal = useRef<HTMLButtonElement>(null);
   const { chainId } = parseTarId(tarId);
 
   useEffect(() => {
@@ -294,19 +297,59 @@ export function LiveSeal({ tarId, version, displayed, lang = "en" }: { tarId: st
     );
   }, [tarId, version, displayed, lang]);
 
-  const ring = state.ok === null ? "border-line-2 text-muted" : state.ok ? "border-ok text-ok" : "border-bad text-bad";
+  // Tilt: the glare follows the pointer on a computer and the phone's angle on a phone.
+  useEffect(() => {
+    const el = seal.current;
+    if (!state.ok || !el) return;
+    const tilt = (x: number, y: number) => {
+      // x, y in -1..1
+      const cx = Math.max(-1, Math.min(1, x)), cy = Math.max(-1, Math.min(1, y));
+      el.style.setProperty("--rx", `${(-cy * 14).toFixed(1)}deg`);
+      el.style.setProperty("--ry", `${(cx * 14).toFixed(1)}deg`);
+      el.style.setProperty("--hx", `${50 + cx * 35}%`);
+      el.style.setProperty("--hy", `${50 + cy * 35}%`);
+    };
+    const onPointer = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      tilt((e.clientX - (r.left + r.width / 2)) / 300, (e.clientY - (r.top + r.height / 2)) / 300);
+    };
+    const onOrient = (e: DeviceOrientationEvent) => tilt((e.gamma ?? 0) / 30, ((e.beta ?? 45) - 45) / 30);
+    window.addEventListener("pointermove", onPointer);
+    window.addEventListener("deviceorientation", onOrient);
+    return () => {
+      window.removeEventListener("pointermove", onPointer);
+      window.removeEventListener("deviceorientation", onOrient);
+    };
+  }, [state.ok]);
+
+  // iPhones only report the phone's angle after the user allows it, so a tap on the seal asks.
+  function askMotion() {
+    const D = globalThis.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
+    D?.requestPermission?.().catch(() => {});
+  }
+
+  const tone = state.ok === null ? "text-muted" : state.ok ? "text-ok" : "text-bad";
   return (
-    <div className="flex items-center gap-3">
-      <div className={`print-exact grid h-24 w-24 shrink-0 place-items-center rounded-full border-[3px] border-double ${ring}`}>
-        <div className="text-center leading-tight">
-          <div className="text-2xl font-bold">{state.ok === null ? "…" : state.ok ? "✓" : "✗"}</div>
-          <div className="px-1 text-[0.55rem] font-bold uppercase tracking-wider">
-            {state.ok === null ? t(lang, "Checking") : state.ok ? t(lang, "Verified") : t(lang, "Mismatch")}
-          </div>
-        </div>
-      </div>
+    <div className="flex items-center gap-4">
+      <button
+        ref={seal}
+        type="button"
+        onClick={askMotion}
+        aria-label={state.ok ? t(lang, "Verified") : t(lang, "Checking")}
+        className={`seal print-exact relative grid h-28 w-28 shrink-0 place-items-center rounded-full ${state.ok ? "holo" : state.ok === false ? "bg-bad" : "bg-line-2"}`}
+      >
+        <span className={`relative z-10 grid h-[5.6rem] w-[5.6rem] place-items-center rounded-full bg-card text-center leading-tight ring-1 ring-black/5 ${tone}`}>
+          <span>
+            <span className="block text-3xl font-bold">{state.ok === null ? "…" : state.ok ? "✓" : "✗"}</span>
+            <span className="block px-1 text-[0.55rem] font-bold uppercase tracking-wider">
+              {state.ok === null ? t(lang, "Checking") : state.ok ? t(lang, "Verified") : t(lang, "Mismatch")}
+            </span>
+            <span className="block text-[0.5rem] font-semibold uppercase tracking-widest text-muted">on-chain</span>
+          </span>
+        </span>
+      </button>
       <div className="text-xs text-ink-2">
-        <div className="font-semibold text-ink">
+        <div className={`text-sm font-semibold ${state.ok === false ? "text-bad" : "text-ink"}`}>
           {state.ok === null
             ? t(lang, "Checking the blockchain…")
             : state.ok
@@ -319,6 +362,7 @@ export function LiveSeal({ tarId, version, displayed, lang = "en" }: { tarId: st
             {t(lang, "Checked by this device on {d}", { d: new Date(state.at).toLocaleString(LOCALE[lang], { dateStyle: "medium", timeStyle: "short" }) })}
           </div>
         )}
+        {state.ok && <div className="no-print mt-1 text-muted">{t(lang, "The hologram appears only when the blockchain check passes. Tilt your phone to see it move.")}</div>}
       </div>
     </div>
   );

@@ -78,6 +78,53 @@ body {
   outline-offset: -7px;
 }
 
+/* Holographic foil on the verified seal. Earned by a live on-chain check, never printed in. */
+.seal {
+  --rx: 0deg;
+  --ry: 0deg;
+  --hx: 50%;
+  --hy: 35%;
+  transform: perspective(500px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.15s ease-out;
+  isolation: isolate;
+}
+.holo {
+  overflow: hidden;
+  box-shadow: 0 6px 22px -8px rgba(15, 123, 79, 0.55);
+}
+.holo::before {
+  /* rotating rainbow foil */
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background: conic-gradient(#8ef0b9, #7fd6ff, #b9a6ff, #ffb3d9, #ffe08a, #8ef0b9);
+  animation: holo-spin 7s linear infinite;
+}
+.holo::after {
+  /* glare that follows the tilt, plus fine guilloche lines */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at var(--hx) var(--hy), rgba(255, 255, 255, 0.9), transparent 42%),
+    repeating-radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.28) 0 1px, transparent 1px 4px);
+  mix-blend-mode: soft-light;
+}
+@keyframes holo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .holo::before {
+    animation: none;
+  }
+  .seal {
+    transition: none;
+  }
+}
+
 @page {
   size: A4;
   margin: 10mm;
@@ -98,6 +145,18 @@ body {
   html,
   body {
     background: white;
+  }
+  /* Paper gets a plain green seal: foil cannot be printed, and should not look printable */
+  .holo {
+    background: var(--color-ok);
+    box-shadow: none;
+  }
+  .holo::before,
+  .holo::after {
+    display: none;
+  }
+  .seal {
+    transform: none;
   }
   /* Fit the certificate on one A4 page */
   .cert-frame {
