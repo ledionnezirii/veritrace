@@ -1,0 +1,4 @@
+# Evidence files must stay byte-identical or their SHA-256 changes
+*.pdf binary
+*.png binary
+*.jpg binary

@@ -1,0 +1,330 @@
+// Passport business logic, shared by Server Actions and scripts.
+import { createHash, randomUUID } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { eq } from "drizzle-orm";
+import { batteries, db, evidence, organisations, tarVersions } from "@/db";
+import {
+  CHEMISTRIES,
+  DEMO_NOTICE,
+  EVENTS,
+  allowedEvents,
+  canCreateSecondLife,
+  newPassportId,
+  nextEventId,
+  type EvidenceRef,
+  type EventType,
+  type LifecycleEvent,
+  type Org,
+  type Passport,
+} from "./passport";
+import { RegistryError, registerTar, updateTar, type WriteResult } from "./registry";
+import { ensureProfile } from "./profile";
+
+const UPLOAD_DIR = path.join(process.cwd(), "uploads");
+
+function str(fd: FormData, key: string, max = 300): string {
+  return String(fd.get(key) ?? "").trim().slice(0, max);
+}
+
+function num(fd: FormData, key: string, min: number, max: number, label: string): number {
+  const v = Number(str(fd, key));
+  if (!Number.isFinite(v) || v < min || v > max) throw new UserError(`${label} must be between ${min} and ${max}.`);
+  return Math.round(v * 100) / 100;
+}
+
+function date(fd: FormData, key: string): string {
+  const v = str(fd, key, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new UserError("Please enter a valid date.");
+  if (v > new Date().toISOString().slice(0, 10)) throw new UserError("The date cannot be in the future.");
+  return v;
+}
+
+export class UserError extends Error {}
+
+/** Message safe to show the user. */
+export function errorMessage(e: unknown): string {
+  if (e instanceof UserError || e instanceof RegistryError) return e.message;
+  console.error(e);
+  return `Unexpected error: ${(e as Error).message}`;
+}
+
+function orgRef(o: Org) {
+  return { id: o.id, name: o.name, role: o.role };
+}
+
+async function saveEvidence(fd: FormData, batteryId: string, org: Org): Promise<EvidenceRef | undefined> {
+  const file = fd.get("evidence");
+  if (!(file instanceof File) || file.size === 0) return undefined;
+  if (file.size > 10 * 1024 * 1024) throw new UserError("Evidence files are limited to 10 MB.");
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const sha256 = "0x" + createHash("sha256").update(bytes).digest("hex");
+  const id = randomUUID();
+  const safeName = file.name.replace(/[^\w.\- ]+/g, "_").slice(0, 120) || "evidence";
+  await mkdir(UPLOAD_DIR, { recursive: true });
+  const storagePath = path.join(UPLOAD_DIR, `${id}-${safeName}`);
+  await writeFile(storagePath, bytes);
+  const mediaType = file.type || "application/octet-stream";
+  await db.insert(evidence).values({
+    id,
+    batteryId,
+    filename: safeName,
+    mediaType,
+    sizeBytes: file.size,
+    sha256,
+    storagePath,
+    uploadedByOrg: org.id,
+  });
+  return { evidence_id: id, filename: safeName, media_type: mediaType, size_bytes: file.size, sha256 };
+}
+
+async function recordVersion(batteryId: string, tar: WriteResult, summary: string, orgId: string) {
+  await db.insert(tarVersions).values({
+    batteryId,
+    version: tar.version,
+    checksum: tar.checksum,
+    receipt: tar.receipt,
+    payloadJcs: tar.body,
+    summary,
+    orgId,
+  });
+}
+
+/** Registers a new battery passport (TAR v1). Returns the battery id. */
+export async function registerBatteryFor(org: Org, fd: FormData): Promise<string> {
+  if (org.role !== "manufacturer") throw new UserError("Only a battery manufacturer can register a new battery.");
+
+  const chemistry = str(fd, "chemistry", 20);
+  if (!(CHEMISTRIES as readonly string[]).includes(chemistry)) throw new UserError("Choose a chemistry.");
+  const model = str(fd, "model", 80);
+  if (!model) throw new UserError("Model is required.");
+  const productionDate = date(fd, "production_date");
+
+  const profile = await ensureProfile();
+  const passportId = newPassportId(chemistry, productionDate);
+  const id = randomUUID();
+  const proof = await saveEvidence(fd, id, org);
+
+  const event: LifecycleEvent = {
+    event_id: "evt-001",
+    event_type: "manufactured",
+    stage: EVENTS.manufactured.stage,
+    occurred_at: productionDate,
+    recorded_at: new Date().toISOString(),
+    organisation: orgRef(org),
+    description: str(fd, "description", 500) || `Battery manufactured and digital passport issued by ${org.name}.`,
+    claim_type: EVENTS.manufactured.claim,
+    ...(proof ? { evidence: proof } : {}),
+  };
+
+  const passport: Passport = {
+    "@context": profile,
+    "@type": "EVBatteryPassport",
+    schema_version: "0.1",
+    passport_id: passportId,
+    demo_notice: DEMO_NOTICE,
+    battery: {
+      manufacturer: { name: org.name, country: org.country },
+      model,
+      category: "Electric vehicle battery",
+      chemistry,
+      production_date: productionDate,
+      production_country: str(fd, "production_country", 60) || org.country,
+      nominal_capacity_kwh: num(fd, "nominal_capacity_kwh", 1, 300, "Nominal capacity"),
+      nominal_voltage_v: num(fd, "nominal_voltage_v", 12, 1200, "Nominal voltage"),
+      mass_kg: num(fd, "mass_kg", 1, 2000, "Mass"),
+    },
+    status: "manufactured",
+    current_application: "Electric vehicle traction battery",
+    current_operator: orgRef(org),
+    lineage: { previous_passport: null, successor_passport: null },
+    lifecycle_events: [event],
+  };
+
+  const tar = await registerTar(passport);
+  await db.insert(batteries).values({
+    id,
+    passportId,
+    tarId: tar.id,
+    currentVersion: tar.version,
+    payload: passport,
+    status: passport.status,
+    createdByOrg: org.id,
+  });
+  await recordVersion(id, tar, "Passport registered", org.id);
+  return id;
+}
+
+/** Appends a lifecycle event as a new TAR version. Returns a confirmation message. */
+export async function addEventFor(org: Org, fd: FormData): Promise<string> {
+  const [row] = await db.select().from(batteries).where(eq(batteries.id, str(fd, "battery_id", 64)));
+  if (!row) throw new UserError("Battery not found.");
+  const passport = row.payload as Passport;
+
+  const type = str(fd, "event_type", 40) as EventType;
+  const def = EVENTS[type];
+  if (!def || !allowedEvents(org, passport).includes(type)) {
+    throw new UserError(`${org.name} cannot record "${def?.label ?? type}" while the battery is ${passport.status}.`);
+  }
+
+  const data: Record<string, string | number> = {};
+  let operator = passport.current_operator;
+  for (const group of def.fields ?? []) {
+    if (group === "assessment") {
+      data.soh_percent = num(fd, "soh_percent", 0, 100, "SoH");
+      data.soc_percent = num(fd, "soc_percent", 0, 100, "SoC");
+      data.method = str(fd, "method", 200) || (() => { throw new UserError("Assessment method is required."); })();
+      if (str(fd, "usable_capacity_kwh")) data.usable_capacity_kwh = num(fd, "usable_capacity_kwh", 0, 300, "Usable capacity");
+    }
+    if (group === "vehicle") {
+      data.vehicle_id = str(fd, "vehicle_id", 40) || (() => { throw new UserError("Vehicle identifier is required."); })();
+      data.vehicle_model = str(fd, "vehicle_model", 80);
+    }
+    if (group === "transfer") {
+      if (org.id !== operator.id) throw new UserError(`Only the current operator (${operator.name}) can hand this battery over.`);
+      const [to] = await db.select().from(organisations).where(eq(organisations.id, str(fd, "to_org", 64)));
+      if (!to) throw new UserError("Choose the receiving organisation.");
+      if (to.id === operator.id) throw new UserError("The receiving organisation is already the current operator.");
+      data.from_operator = operator.name;
+      data.to_operator = to.name;
+      operator = orgRef(to as Org);
+    }
+    if (group === "recovery") {
+      data.recovered_materials = str(fd, "recovered_materials", 200) || (() => { throw new UserError("List the recovered materials."); })();
+      if (str(fd, "recovery_rate_percent")) data.recovery_rate_percent = num(fd, "recovery_rate_percent", 0, 100, "Recovery rate");
+    }
+    if (group === "sourcing") {
+      data.material = str(fd, "material", 80) || (() => { throw new UserError("Material is required."); })();
+      data.supplier = str(fd, "supplier", 120);
+      data.origin_country = str(fd, "origin_country", 60);
+    }
+  }
+
+  const description = str(fd, "description", 500);
+  if (!description) throw new UserError("Add a short description of what happened.");
+  const occurredAt = date(fd, "occurred_at");
+  const proof = await saveEvidence(fd, row.id, org);
+  if (def.evidenceRequired && !proof) throw new UserError("An independent assessment must include its report as evidence.");
+
+  const event: LifecycleEvent = {
+    event_id: nextEventId(passport),
+    event_type: type,
+    stage: def.stage,
+    occurred_at: occurredAt,
+    recorded_at: new Date().toISOString(),
+    organisation: orgRef(org),
+    description,
+    claim_type: def.claim,
+    ...(Object.keys(data).length ? { data } : {}),
+    ...(proof ? { evidence: proof } : {}),
+  };
+  const next: Passport = {
+    ...passport,
+    status: def.status ?? passport.status,
+    current_operator: operator,
+    lifecycle_events: [...passport.lifecycle_events, event],
+  };
+
+  const tar = await updateTar(row.tarId, next);
+  await db
+    .update(batteries)
+    .set({ payload: next, status: next.status, currentVersion: tar.version, updatedAt: new Date() })
+    .where(eq(batteries.id, row.id));
+  await recordVersion(row.id, tar, def.label, org.id);
+  return `Recorded "${def.label}" as version ${tar.version}.`;
+}
+
+/** Registers a successor passport linked to the original, then closes the original. Returns the new battery id. */
+export async function createSecondLifeFor(org: Org, fd: FormData): Promise<string> {
+  const [row] = await db.select().from(batteries).where(eq(batteries.id, str(fd, "battery_id", 64)));
+  if (!row) throw new UserError("Battery not found.");
+  const original = row.payload as Passport;
+  if (org.role !== "second_life" || !["assessed", "removed"].includes(original.status)) {
+    throw new UserError("Only a second-life operator can repurpose a removed or assessed battery.");
+  }
+  if (!canCreateSecondLife(org, original)) {
+    throw new UserError(`Transfer the battery to ${org.name} first: ${original.current_operator.name} is the current operator.`);
+  }
+  const application = str(fd, "new_application", 120) || "Stationary energy storage";
+  const occurredAt = date(fd, "occurred_at");
+  const description = str(fd, "description", 500) || `Repurposed for ${application.toLowerCase()} by ${org.name}.`;
+
+  const profile = await ensureProfile();
+  const newId = randomUUID();
+  const proof = await saveEvidence(fd, newId, org);
+  const passportId = `${original.passport_id}-R1`;
+  const originalRef = { tar_id: row.tarId, passport_id: original.passport_id };
+
+  const successor: Passport = {
+    "@context": profile,
+    "@type": "EVBatteryPassport",
+    schema_version: "0.1",
+    passport_id: passportId,
+    demo_notice: DEMO_NOTICE,
+    battery: { ...original.battery, category: "Repurposed EV battery (second life)" },
+    status: "second_life",
+    current_application: application,
+    current_operator: orgRef(org),
+    lineage: { previous_passport: originalRef, successor_passport: null },
+    lifecycle_events: [
+      {
+        event_id: "evt-001",
+        event_type: "second_life_commissioning",
+        stage: 6,
+        occurred_at: occurredAt,
+        recorded_at: new Date().toISOString(),
+        organisation: orgRef(org),
+        description,
+        claim_type: "self_declared",
+        data: {
+          new_application: application,
+          original_passport: original.passport_id,
+          ...(str(fd, "usable_capacity_kwh") ? { usable_capacity_kwh: num(fd, "usable_capacity_kwh", 0, 300, "Usable capacity") } : {}),
+        },
+        ...(proof ? { evidence: proof } : {}),
+      },
+    ],
+  };
+
+  // Sequential by design: register the successor, then close the original with a forward link.
+  const tarNew = await registerTar(successor);
+  await db.insert(batteries).values({
+    id: newId,
+    passportId,
+    tarId: tarNew.id,
+    currentVersion: tarNew.version,
+    payload: successor,
+    status: successor.status,
+    previousBatteryId: row.id,
+    createdByOrg: org.id,
+  });
+  await recordVersion(newId, tarNew, "Second-life passport registered", org.id);
+
+  const closed: Passport = {
+    ...original,
+    status: "repurposed",
+    current_operator: orgRef(org),
+    lineage: { ...original.lineage, successor_passport: { tar_id: tarNew.id, passport_id: passportId } },
+    lifecycle_events: [
+      ...original.lifecycle_events,
+      {
+        event_id: nextEventId(original),
+        event_type: "repurposed",
+        stage: 6,
+        occurred_at: occurredAt,
+        recorded_at: new Date().toISOString(),
+        organisation: orgRef(org),
+        description: `Battery repurposed for ${application.toLowerCase()}. Its lifecycle continues in successor passport ${passportId}.`,
+        claim_type: "self_declared",
+        data: { successor_passport: passportId, new_application: application },
+      },
+    ],
+  };
+  const tarOld = await updateTar(row.tarId, closed);
+  await db
+    .update(batteries)
+    .set({ payload: closed, status: closed.status, currentVersion: tarOld.version, updatedAt: new Date() })
+    .where(eq(batteries.id, row.id));
+  await recordVersion(row.id, tarOld, "Repurposed: successor passport linked", org.id);
+  return newId;
+}

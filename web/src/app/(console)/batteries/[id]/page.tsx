@@ -1,0 +1,134 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { EventForm, SecondLifeForm } from "@/components/forms";
+import { Lineage, Specs, Timeline } from "@/components/passport-view";
+import { Card, CardHeader, Spec, StatusBadge } from "@/components/ui";
+import { VerifyPanel, VersionHistory } from "@/components/verify";
+import { ROLE_LABELS, allowedEvents, canCreateSecondLife, latestAssessment } from "@/lib/passport";
+import { getBattery, getVersions, qrSvg } from "@/lib/queries";
+import { currentOrg, listOrgs, publicBaseUrl } from "@/lib/server";
+
+export default async function BatteryPage({ params }: PageProps<"/batteries/[id]">) {
+  const { id } = await params;
+  const row = await getBattery(id);
+  if (!row) notFound();
+  const p = row.payload;
+
+  const [org, orgs, versions, base] = await Promise.all([currentOrg(), listOrgs(), getVersions(row.id), publicBaseUrl()]);
+  const publicUrl = `${base}/p/${encodeURIComponent(p.passport_id)}`;
+  const qr = await qrSvg(publicUrl);
+  const types = allowedEvents(org, p);
+  const secondLife = canCreateSecondLife(org, p);
+  const soh = latestAssessment(p);
+
+  return (
+    <div className="space-y-6">
+      <Link href="/" className="text-sm text-muted hover:text-ink">
+        ← All passports
+      </Link>
+
+      <div className="passport-band overflow-hidden rounded-2xl text-white">
+        <div className="flex flex-col gap-6 p-6 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1">
+            <div className="label !text-white/55">EV Battery Passport</div>
+            <h1 className="mt-1 font-mono text-2xl font-semibold sm:text-3xl">{p.passport_id}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-white/80">
+              <StatusBadge status={p.status} />
+              <span>
+                {p.battery.manufacturer.name} · {p.battery.model}
+              </span>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
+              <div>
+                <div className="label !text-white/55">Current operator</div>
+                <div className="font-medium">{p.current_operator.name}</div>
+              </div>
+              <div>
+                <div className="label !text-white/55">Application</div>
+                <div className="font-medium">{p.current_application}</div>
+              </div>
+              <div>
+                <div className="label !text-white/55">Latest independent SoH</div>
+                <div className="font-mono text-lg font-semibold">{soh ? `${soh.data?.soh_percent}%` : "Not assessed"}</div>
+              </div>
+            </div>
+            <div className="hash mt-4 text-white/55">{row.tarId}</div>
+          </div>
+          <a href={publicUrl} target="_blank" className="shrink-0 self-start rounded-xl bg-white p-2 text-center sm:self-center">
+            <div className="h-36 w-36" dangerouslySetInnerHTML={{ __html: qr }} />
+            <div className="pb-1 text-[0.65rem] font-semibold text-ink">Scan for public passport</div>
+          </a>
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+        <div className="space-y-6">
+          <Card>
+            <CardHeader title="Battery identity & specifications" hint="Declared by the manufacturer at registration" />
+            <div className="p-5">
+              <Specs p={p} />
+            </div>
+          </Card>
+
+          {(p.lineage.previous_passport || p.lineage.successor_passport) && (
+            <Card>
+              <CardHeader title="Passport lineage" hint="Second-life passports reference the original TAR" />
+              <div className="p-5">
+                <Lineage p={p} hrefFor={(pid) => `/p/${encodeURIComponent(pid)}`} />
+              </div>
+            </Card>
+          )}
+
+          <Card>
+            <CardHeader title="Lifecycle history" hint={`${p.lifecycle_events.length} events · each one anchored as a TAR version`} />
+            <div className="p-5">
+              <Timeline p={p} />
+            </div>
+          </Card>
+        </div>
+
+        <div className="space-y-6">
+          <VerifyPanel tarId={row.tarId} version={row.currentVersion} displayed={p} />
+
+          {(types.length > 0 || secondLife) && (
+            <Card>
+              <CardHeader title="Submit lifecycle event" hint={`As ${org.name} (${ROLE_LABELS[org.role]})`} />
+              <div className="space-y-6 p-5">
+                {types.length > 0 && <EventForm key={row.currentVersion} batteryId={row.id} types={types} orgs={orgs} currentOperatorId={p.current_operator.id} />}
+                {secondLife && (
+                  <div className={types.length ? "border-t border-line pt-5" : ""}>
+                    <h3 className="font-semibold">Second life</h3>
+                    <p className="mb-4 mt-1 text-sm text-muted">
+                      Registers a new passport for the repurposed battery that references this one, then closes this passport with a forward link.
+                    </p>
+                    <SecondLifeForm batteryId={row.id} />
+                  </div>
+                )}
+              </div>
+            </Card>
+          )}
+          {types.length === 0 && !secondLife && (
+            <Card className="p-5 text-sm text-muted">
+              {p.status === "repurposed" || p.status === "recycled"
+                ? "This passport is closed. Its history remains readable and verifiable."
+                : `${org.name} has no lifecycle events to submit at this stage. Switch organisation in the header.`}
+            </Card>
+          )}
+
+          <Card>
+            <CardHeader title="Version history" hint="Every earlier version stays readable in the Registry" />
+            <VersionHistory tarId={row.tarId} rows={versions} />
+          </Card>
+
+          <Card className="space-y-3 p-5">
+            <Spec label="Public passport URL" mono>
+              <a href={publicUrl} target="_blank" className="underline">
+                {publicUrl}
+              </a>
+            </Spec>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,76 @@
+// Server-side client for the Compellio Registry API (DCAP.Web).
+// See docs/compellio-notes.md for the verified behaviour this relies on.
+import { createPublicClient, http } from "viem";
+import { jcs, parseTarId, sameHash, sha256Text, tarAbi } from "./chain";
+
+export const REGISTRY_URL = (process.env.REGISTRY_URL ?? "http://localhost:6060/api/v1/TAR").replace(/\/$/, "");
+export const CHAIN_RPC_URL = process.env.CHAIN_RPC_URL ?? "http://localhost:8545";
+
+export type TarRecord = {
+  id: string;
+  receipt: string;
+  data: unknown;
+  checksum: string;
+  version: number;
+};
+
+export type WriteResult = TarRecord & { body: string };
+
+export class RegistryError extends Error {}
+
+// The Registry does not support parallel registrations: every write goes through one queue.
+const g = globalThis as unknown as { __vtTarQueue?: Promise<unknown> };
+function enqueue<T>(job: () => Promise<T>): Promise<T> {
+  const prev = g.__vtTarQueue ?? Promise.resolve();
+  const next = prev.then(job, job);
+  g.__vtTarQueue = next.catch(() => undefined);
+  return next;
+}
+
+const chain = createPublicClient({ transport: http(CHAIN_RPC_URL) });
+
+async function send(method: "POST" | "PUT", url: string, payload: unknown): Promise<WriteResult> {
+  // Send canonical bytes: the Registry hashes the raw body, so this makes
+  // checksum == SHA-256(JCS(payload)), which anyone can recompute.
+  const body = jcs(payload);
+  let res: Response;
+  try {
+    res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body, cache: "no-store" });
+  } catch (e) {
+    throw new RegistryError(`Compellio Registry unreachable at ${REGISTRY_URL}. Is docker compose up? (${(e as Error).message})`);
+  }
+  if (res.status !== 201) {
+    throw new RegistryError(`Registry ${method} failed: HTTP ${res.status} ${await res.text().catch(() => "")}`.trim());
+  }
+  const tar = (await res.json()) as TarRecord;
+  if (!sameHash(tar.checksum, sha256Text(body))) {
+    throw new RegistryError(`Checksum mismatch: Registry returned ${tar.checksum}, expected ${sha256Text(body)}`);
+  }
+  // The Registry swallows on-chain push errors on PUT, so confirm the version actually landed on-chain.
+  const { address } = parseTarId(tar.id);
+  const [total, onchain] = await Promise.all([
+    chain.readContract({ address, abi: tarAbi, functionName: "totalVersions" }),
+    chain.readContract({ address, abi: tarAbi, functionName: "getChecksum", args: [BigInt(tar.version - 1)] }),
+  ]);
+  if (Number(total) !== tar.version || !sameHash(onchain, tar.checksum)) {
+    throw new RegistryError(
+      `Version ${tar.version} is not anchored on-chain (contract has ${total} versions, checksum ${onchain}).`,
+    );
+  }
+  return { ...tar, body };
+}
+
+export function registerTar(payload: unknown): Promise<WriteResult> {
+  return enqueue(() => send("POST", REGISTRY_URL, payload));
+}
+
+export function updateTar(tarId: string, payload: unknown): Promise<WriteResult> {
+  return enqueue(() => send("PUT", `${REGISTRY_URL}/${tarId}`, payload));
+}
+
+export async function getTarVersion(tarId: string, version: number): Promise<TarRecord | null> {
+  const res = await fetch(`${REGISTRY_URL}/version/${tarId}:${version}`, { cache: "no-store" });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new RegistryError(`Registry GET failed: HTTP ${res.status}`);
+  return (await res.json()) as TarRecord;
+}
