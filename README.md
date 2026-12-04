@@ -37,7 +37,7 @@ npm run dev                   # http://localhost:5016
 ```
 
 Other scripts: `npm run demo:fresh` (clean DB + demo data) and `npm run test:e2e` (drives every form in Chrome, 17 checks).
-Testnet: fund the wallet in `.env.testnet`, then run `./network.sh testnet`, restart `npm run dev`, and run `npm run demo:fresh`.
+Testnet (Etherlink Shadownet, chain 127823): fund the wallet in `.env.testnet` from the faucet, then run `./network.sh testnet`, restart `npm run dev`, and run `npm run demo:fresh`. The scripts read `web/.env.local`, so they use the same chain as the app. On testnet the whole demo journey (3 passports, 22 versions) takes about 2 minutes and costs about 0.25 test XTZ. Every TAR contract links to the Etherlink explorer. Run `./network.sh local` to go back to Anvil.
 
 Switch between the demo organisations with **Acting as** in the header. The QR code on each passport opens the public page `/p/<passport-id>` and uses your LAN IP, so a phone on the same Wi-Fi can scan it.
 
@@ -47,7 +47,7 @@ Switch between the demo organisations with **Acting as** in the header. The QR c
 | Web app (console + public passport) | Next.js 16, React 19, Tailwind 4 |
 | Database (orgs, index of TARs and versions, evidence metadata) | PostgreSQL via Drizzle ORM |
 | Registry | Compellio DCAP.Web (`ghcr.io/compellio/dcap-web`), one TAR per passport |
-| Chain | Local Anvil (31337); Etherlink Shadownet testnet supported via env vars |
+| Chain | Etherlink Shadownet testnet (127823) through `./network.sh testnet`, or local Anvil (31337) for offline development |
 | Verification | viem (contract reads, SHA-256), `canonicalize` (RFC 8785 JCS) |
 
 Key files:

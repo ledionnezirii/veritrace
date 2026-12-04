@@ -9,12 +9,12 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "db:push": "drizzle-kit push --force",
-    "db:seed": "tsx scripts/seed.ts",
+    "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
     "setup": "npm run db:push && npm run db:seed",
-    "demo:journey": "tsx scripts/demo-journey.ts",
-    "demo:reset": "tsx scripts/reset.ts",
+    "demo:journey": "tsx --env-file-if-exists=.env.local scripts/demo-journey.ts",
+    "demo:reset": "tsx --env-file-if-exists=.env.local scripts/reset.ts",
     "demo:fresh": "npm run demo:reset && npm run demo:journey",
-    "test:e2e": "tsx scripts/e2e.ts"
+    "test:e2e": "tsx --env-file-if-exists=.env.local scripts/e2e.ts"
   },
   "dependencies": {
     "canonicalize": "^5.1.0",
