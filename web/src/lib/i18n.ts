@@ -201,6 +201,7 @@ const SQ: Record<string, string> = {
   "Ageing: still drives, with less range": "Në plakje: ende ecën, por me më pak autonomi",
   "Best suited for a second life, such as energy storage": "Më e përshtatshme për jetë të dytë, p.sh. ruajtje energjie",
   "Candidate for recycling": "Kandidate për riciklim",
+  "Measured before it was retired": "Matur para se të dilte nga përdorimi",
   "Measured by {o}, an independent lab, on {d}": "Matur nga {o}, laborator i pavarur, më {d}",
   "{u} of {n} kWh usable": "{u} nga {n} kWh të përdorshme",
   "recorded in passport {id}": "regjistruar në pasaportën {id}",

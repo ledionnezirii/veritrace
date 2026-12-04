@@ -151,6 +151,8 @@ export function HealthGauge({ p, previous, lang = "en", requestHref, size = "md"
   const band = hasSoh ? healthBand(soh) : null;
   const usable = health?.event.data?.usable_capacity_kwh;
   const big = size === "lg" ? "text-6xl" : "text-4xl";
+  // Once a battery is out of service, the usual guidance no longer applies; the lab's own verdict is in the timeline.
+  const retired = p.status === "end_of_life" || p.status === "recycled";
   // Gauge segments, left to right: recycling < 50 ≤ second life < 70 ≤ ageing < 80 ≤ good
   const segments = [...HEALTH_BANDS].reverse().map((b, i, all) => ({ ...b, width: (all[i + 1]?.min ?? 100) - b.min }));
 
@@ -163,7 +165,11 @@ export function HealthGauge({ p, previous, lang = "en", requestHref, size = "md"
             <span className={`font-mono ${big} font-bold ${BAND_TEXT[band!.tone]}`}>{soh}%</span>
             <span className="text-sm text-muted">{L("of original")}</span>
           </div>
-          <div className={`mt-1 text-sm font-semibold ${BAND_TEXT[band!.tone]}`}>{L(band!.label)}</div>
+          {retired ? (
+            <div className="mt-1 text-sm font-semibold text-ink-2">{L("Measured before it was retired")}</div>
+          ) : (
+            <div className={`mt-1 text-sm font-semibold ${BAND_TEXT[band!.tone]}`}>{L(band!.label)}</div>
+          )}
           <div className="relative mt-3 print-exact" aria-hidden>
             <div className="flex h-2.5 overflow-hidden rounded-full">
               {segments.map((s) => (
@@ -172,12 +178,17 @@ export function HealthGauge({ p, previous, lang = "en", requestHref, size = "md"
             </div>
             <div className="absolute -top-1 h-[1.1rem] w-1 -translate-x-1/2 rounded-full bg-ink ring-2 ring-card" style={{ left: `${Math.min(100, Math.max(0, soh))}%` }} />
           </div>
-          <div className="mt-1 flex justify-between font-mono text-[0.6rem] text-muted">
-            <span>0</span>
-            <span>50</span>
-            <span>70</span>
-            <span>80</span>
-            <span>100</span>
+          {/* Tick labels sit at their real positions on the scale */}
+          <div className="relative mt-1 h-3 font-mono text-[0.6rem] text-muted" aria-hidden>
+            {[0, 50, 70, 80, 100].map((v) => (
+              <span
+                key={v}
+                className={`absolute ${v === 0 ? "" : v === 100 ? "-translate-x-full" : "-translate-x-1/2"}`}
+                style={{ left: `${v}%` }}
+              >
+                {v}
+              </span>
+            ))}
           </div>
           <p className="mt-2 text-xs text-muted">
             {L("Measured by {o}, an independent lab, on {d}", { o: health!.event.organisation.name, d: fmtDate(lang, health!.event.occurred_at) })}
