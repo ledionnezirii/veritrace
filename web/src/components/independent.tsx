@@ -15,7 +15,6 @@ import {
 import {
   HealthRing,
   Insights,
-  KeySpecs,
   Lineage,
   Specs,
   StorySteps,
@@ -332,7 +331,7 @@ export function IndependentVerifier({
           <Card>
             <CardHeader
               title="Lifecycle history"
-              hint={`${chronological(p.lifecycle_events).length} events, as anchored`}
+              hint={`${chronological(p.lifecycle_events).length} ${chronological(p.lifecycle_events).length === 1 ? "event" : "events"}, as anchored`}
             />
             <div className="p-5">
               <Timeline p={p} />
@@ -340,8 +339,7 @@ export function IndependentVerifier({
           </Card>
           <Card>
             <CardHeader title="Specifications" />
-            <div className="space-y-5 p-5">
-              <KeySpecs p={p} />
+            <div className="p-5">
               <Specs p={p} />
             </div>
           </Card>
