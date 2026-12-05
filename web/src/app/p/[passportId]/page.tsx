@@ -18,7 +18,6 @@ import { ShareButton } from "@/components/share-button";
 import {
   Card,
   CardHeader,
-  DemoBanner,
   Logo,
   StatusBadge,
 } from "@/components/ui";
@@ -103,7 +102,6 @@ export default async function PublicPassport({
 
   return (
     <div lang={lang} className="min-h-screen pb-16">
-      <DemoBanner lang={lang} />
       <header className="border-b border-line bg-card">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
           <Logo />

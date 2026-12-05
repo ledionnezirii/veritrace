@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { OrgSwitcher } from "@/components/forms";
 import { SideNav, TopNav } from "@/components/nav";
-import { DemoBanner, Logo } from "@/components/ui";
+import { Logo } from "@/components/ui";
 import { CHAIN_NAMES, parseTarId } from "@/lib/chain";
 import { ROLE_LABELS } from "@/lib/passport";
 import { currentOrg, getProfileTarId, listOrgs } from "@/lib/server";
@@ -62,7 +62,6 @@ export default async function ConsoleLayout({
       </aside>
 
       <div className="min-w-0">
-        <DemoBanner />
         <header className="sticky top-0 z-20 border-b border-line bg-card/95 backdrop-blur">
           <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
             <Link href="/" className="lg:hidden" aria-label="VERITRACE EV home">
