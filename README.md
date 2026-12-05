@@ -14,7 +14,7 @@ A buyer scans a QR code, and their own browser recomputes each record's fingerpr
 - **Evidence** (for example a lab report PDF) stays off-chain. Its SHA-256 is written into the anchored record. Anyone can drop in a copy and check it.
 - **Trusted handovers**: only the current operator can transfer the battery, and the full history moves with it.
 - **Passport lineage**: a second-life operator registers a *new* passport that references the original TAR, and the original is closed with a forward link.
-- **Verification in the browser**: `SHA-256(JCS(payload))` is compared with `getChecksum(version)` read directly from the TAR's smart contract, for the latest version and for every earlier one.
+- **Verification in the browser**: `SHA-256(JCS(payload))` is compared with the checksum read directly from the TAR's smart contract (`getChecksum(n − 1)` for version n: the contract counts from 0), for the latest version and for every earlier one.
 - **Independent verifier** (`/verify`) rebuilds any passport using only the Compellio Registry (`/find`, version reads) and the chain. The VERITRACE database is not involved.
 - **In short**: a health gauge (independent SoH, with typical guidance: good for an EV, ageing, second life, recycling) and the battery's story in plain sentences, written automatically from the anchored record in English or Albanian. Second-life passports show the health measured in the first life.
 - **Buyer checklist**: plain-language facts derived from the anchored record, such as assessment recency, evidence coverage, gaps in the history and handovers.
@@ -33,7 +33,7 @@ Blockchain anchoring proves **integrity**: the record has not changed since it w
 Requirements: Docker Desktop and Node 20+.
 
 ```bash
-docker compose up -d          # Compellio Registry :6060, Anvil chain :8545, Postgres :5440
+docker compose up -d          # Compellio Registry :6060 (the guide's :8080, remapped), Anvil chain :8545, Postgres :5440
 cd web
 npm install
 npm run setup                 # create tables + seed the 5 demo organisations
