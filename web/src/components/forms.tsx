@@ -121,166 +121,295 @@ export function OrgSwitcher({ orgs, current }: { orgs: Org[]; current: Org }) {
   );
 }
 
-export function RegisterForm() {
+function Unit({
+  name,
+  unit,
+  step = "1",
+  required = false,
+  defaultValue,
+}: {
+  name: string;
+  unit: string;
+  step?: string;
+  required?: boolean;
+  defaultValue: string;
+}) {
+  return (
+    <div className="relative">
+      <input
+        name={name}
+        type="number"
+        step={step}
+        required={required}
+        defaultValue={defaultValue}
+        className="input !pr-14"
+      />
+      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted">
+        {unit}
+      </span>
+    </div>
+  );
+}
+
+function Section({
+  title,
+  hint,
+  icon,
+  children,
+}: {
+  title: string;
+  hint: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="shadow-card rounded-2xl border border-line bg-card">
+      <div className="flex items-start gap-3 border-b border-line px-5 py-4">
+        <span
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"
+          aria-hidden
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            {icon}
+          </svg>
+        </span>
+        <div>
+          <h2 className="font-bold">{title}</h2>
+          <p className="text-sm text-muted">{hint}</p>
+        </div>
+      </div>
+      <div className="grid gap-4 p-5 sm:grid-cols-2">{children}</div>
+    </section>
+  );
+}
+
+const NEXT_STEPS = [
+  [
+    "A passport ID",
+    "Built from the chemistry and production year, e.g. VT-2021-NMC-…",
+  ],
+  [
+    "A Compellio TAR",
+    "Version 1 is registered and its fingerprint anchored on-chain.",
+  ],
+  [
+    "A QR label",
+    "Ready to print and attach to the pack. It opens the public passport.",
+  ],
+] as const;
+
+export function RegisterForm({ orgName }: { orgName: string }) {
   const [state, action] = useActionState(registerBattery, undefined);
   return (
-    <form action={action} className="grid gap-4 sm:grid-cols-2">
-      <Field label="Model">
-        <input
-          name="model"
-          required
-          defaultValue="DC-75 NMC Traction Pack"
-          className="input"
-        />
-      </Field>
-      <Field label="Chemistry">
-        <select name="chemistry" defaultValue="NMC" className="input">
-          {CHEMISTRIES.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Nominal capacity (kWh)">
-        <input
-          name="nominal_capacity_kwh"
-          type="number"
-          step="0.1"
-          required
-          defaultValue="75"
-          className="input"
-        />
-      </Field>
-      <Field label="Nominal voltage (V)">
-        <input
-          name="nominal_voltage_v"
-          type="number"
-          step="1"
-          required
-          defaultValue="400"
-          className="input"
-        />
-      </Field>
-      <Field label="Mass (kg)">
-        <input
-          name="mass_kg"
-          type="number"
-          step="1"
-          required
-          defaultValue="480"
-          className="input"
-        />
-      </Field>
-      <Field label="Production date">
-        <input
-          name="production_date"
-          type="date"
-          required
-          defaultValue="2021-03-15"
-          max={today()}
-          className="input"
-        />
-      </Field>
-      <Field label="Production country">
-        <input
-          name="production_country"
-          defaultValue="Germany"
-          className="input"
-        />
-      </Field>
-      <fieldset className="grid gap-4 rounded-xl border border-line p-4 sm:col-span-2 sm:grid-cols-3">
-        <legend className="label px-1">
-          EU Battery Passport attributes (declared)
-        </legend>
-        <Field label="Min voltage (V)">
-          <input
-            name="voltage_min_v"
-            type="number"
-            step="1"
-            defaultValue="300"
-            className="input"
-          />
-        </Field>
-        <Field label="Max voltage (V)">
-          <input
-            name="voltage_max_v"
-            type="number"
-            step="1"
-            defaultValue="460"
-            className="input"
-          />
-        </Field>
-        <Field label="Expected lifetime (cycles)">
-          <input
-            name="expected_lifetime_cycles"
-            type="number"
-            step="1"
-            defaultValue="2000"
-            className="input"
-          />
-        </Field>
-        <Field label="Carbon footprint (kg CO₂e / kWh)">
-          <input
-            name="carbon_footprint_kg_co2e_per_kwh"
-            type="number"
-            step="0.1"
-            defaultValue="72"
-            className="input"
-          />
-        </Field>
-        <Field label="Recycled cobalt %">
-          <input
-            name="recycled_cobalt"
-            type="number"
-            step="0.1"
-            defaultValue="12"
-            className="input"
-          />
-        </Field>
-        <Field label="Recycled lithium %">
-          <input
-            name="recycled_lithium"
-            type="number"
-            step="0.1"
-            defaultValue="4"
-            className="input"
-          />
-        </Field>
-        <Field label="Recycled nickel %">
-          <input
-            name="recycled_nickel"
-            type="number"
-            step="0.1"
-            defaultValue="6"
-            className="input"
-          />
-        </Field>
-        <div className="sm:col-span-2">
-          <Field label="Critical raw materials (comma separated)">
+    <form
+      action={action}
+      className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]"
+    >
+      <div className="min-w-0 space-y-6">
+        <Section
+          title="Battery"
+          hint="What the pack is and its ratings"
+          icon={
+            <>
+              <rect x="2.5" y="6.5" width="16" height="11" rx="2.2" />
+              <path d="M21.5 10.5v3" />
+            </>
+          }
+        >
+          <Field label="Model">
             <input
-              name="critical_raw_materials"
-              defaultValue="Cobalt, Lithium, Nickel, Natural graphite"
+              name="model"
+              required
+              defaultValue="DC-75 NMC Traction Pack"
               className="input"
             />
           </Field>
+          <Field label="Chemistry">
+            <select name="chemistry" defaultValue="NMC" className="input">
+              {CHEMISTRIES.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Nominal capacity">
+            <Unit
+              name="nominal_capacity_kwh"
+              unit="kWh"
+              step="0.1"
+              required
+              defaultValue="75"
+            />
+          </Field>
+          <Field label="Nominal voltage">
+            <Unit
+              name="nominal_voltage_v"
+              unit="V"
+              required
+              defaultValue="400"
+            />
+          </Field>
+          <Field label="Mass">
+            <Unit name="mass_kg" unit="kg" required defaultValue="480" />
+          </Field>
+        </Section>
+
+        <Section
+          title="Production"
+          hint="Where and when it was made"
+          icon={
+            <>
+              <path d="M3 20V9l5 3V9l5 3V5h8v15z" />
+              <path d="M3 20h18" />
+            </>
+          }
+        >
+          <Field label="Production date">
+            <input
+              name="production_date"
+              type="date"
+              required
+              defaultValue="2021-03-15"
+              max={today()}
+              className="input"
+            />
+          </Field>
+          <Field label="Production country">
+            <input
+              name="production_country"
+              defaultValue="Germany"
+              className="input"
+            />
+          </Field>
+        </Section>
+
+        <Section
+          title="EU battery passport data"
+          hint="Declared by the manufacturer, as the EU Battery Regulation asks"
+          icon={
+            <>
+              <path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15" />
+              <path d="M5 19l7-7" />
+            </>
+          }
+        >
+          <Field label="Minimum voltage">
+            <Unit name="voltage_min_v" unit="V" defaultValue="300" />
+          </Field>
+          <Field label="Maximum voltage">
+            <Unit name="voltage_max_v" unit="V" defaultValue="460" />
+          </Field>
+          <Field label="Expected lifetime">
+            <Unit
+              name="expected_lifetime_cycles"
+              unit="cycles"
+              defaultValue="2000"
+            />
+          </Field>
+          <Field label="Carbon footprint">
+            <Unit
+              name="carbon_footprint_kg_co2e_per_kwh"
+              unit="kg CO₂e/kWh"
+              step="0.1"
+              defaultValue="72"
+            />
+          </Field>
+          <div className="grid grid-cols-3 gap-3 sm:col-span-2">
+            <Field label="Recycled cobalt">
+              <Unit
+                name="recycled_cobalt"
+                unit="%"
+                step="0.1"
+                defaultValue="12"
+              />
+            </Field>
+            <Field label="Recycled lithium">
+              <Unit
+                name="recycled_lithium"
+                unit="%"
+                step="0.1"
+                defaultValue="4"
+              />
+            </Field>
+            <Field label="Recycled nickel">
+              <Unit
+                name="recycled_nickel"
+                unit="%"
+                step="0.1"
+                defaultValue="6"
+              />
+            </Field>
+          </div>
+          <div className="sm:col-span-2">
+            <Field label="Critical raw materials (comma separated)">
+              <input
+                name="critical_raw_materials"
+                defaultValue="Cobalt, Lithium, Nickel, Natural graphite"
+                className="input"
+              />
+            </Field>
+          </div>
+        </Section>
+
+        <Section
+          title="Evidence and note"
+          hint="Optional: a test report or certificate from the factory"
+          icon={
+            <>
+              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+              <path d="M14 3v5h5M9 13h6M9 17h4" />
+            </>
+          }
+        >
+          <div className="sm:col-span-2">
+            <EvidenceInput />
+          </div>
+          <div className="sm:col-span-2">
+            <Field label="Note (optional)">
+              <textarea
+                name="description"
+                rows={2}
+                className="input"
+                placeholder="e.g. Passed end-of-line test, cell lot L-2021-03-A"
+              />
+            </Field>
+          </div>
+        </Section>
+      </div>
+
+      <aside className="shadow-card rounded-2xl border border-line bg-card p-5 lg:sticky lg:top-24">
+        <h2 className="font-bold">What you get</h2>
+        <p className="mt-1 text-sm text-muted">Issued by {orgName}.</p>
+        <ol className="mt-4 space-y-4">
+          {NEXT_STEPS.map(([title, text], n) => (
+            <li key={title} className="flex gap-3">
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-brand-soft text-xs font-bold text-brand">
+                {n + 1}
+              </span>
+              <div className="text-sm">
+                <div className="font-semibold">{title}</div>
+                <div className="text-muted">{text}</div>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-5 grid gap-3 border-t border-line pt-5">
+          <Msg state={state} />
+          <SubmitButton>Register battery & issue passport</SubmitButton>
+          <p className="text-xs text-muted">
+            Takes a few seconds: the record is written to the Compellio Registry
+            and anchored on the blockchain.
+          </p>
         </div>
-      </fieldset>
-      <div className="sm:col-span-2">
-        <EvidenceInput />
-      </div>
-      <div className="sm:col-span-2">
-        <Field label="Note (optional)">
-          <textarea
-            name="description"
-            rows={2}
-            className="input"
-            placeholder="e.g. Passed end-of-line test, cell lot L-2021-03-A"
-          />
-        </Field>
-      </div>
-      <div className="flex flex-col gap-3 sm:col-span-2">
-        <Msg state={state} />
-        <SubmitButton>Register battery & issue passport</SubmitButton>
-      </div>
+      </aside>
     </form>
   );
 }

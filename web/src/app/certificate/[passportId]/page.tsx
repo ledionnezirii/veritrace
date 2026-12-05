@@ -56,9 +56,9 @@ export default async function Certificate({ params, searchParams }: PageProps<"/
           ← {L("Back to the passport")}
         </Link>
         <div className="flex items-center gap-2">
-          <nav className="flex overflow-hidden rounded-full border border-line-2 text-xs font-semibold" aria-label="Language">
+          <nav className="flex rounded-xl bg-card p-1 text-xs font-semibold shadow-sm" aria-label="Language">
             {LANGS.map((l) => (
-              <Link key={l} href={`?lang=${l}`} className={`px-2.5 py-1 uppercase ${l === lang ? "bg-ink text-white" : "text-muted hover:text-ink"}`}>
+              <Link key={l} href={`?lang=${l}`} className={`rounded-lg px-3 py-1.5 uppercase ${l === lang ? "bg-brand-soft text-brand" : "text-muted hover:text-ink"}`}>
                 {l}
               </Link>
             ))}
