@@ -1,6 +1,12 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { OrgSwitcher } from "@/components/forms";
 import { SideNav, TopNav } from "@/components/nav";
+import {
+  NetworkStatus,
+  NetworkStatusSkeleton,
+  YourWork,
+} from "@/components/sidebar-panels";
 import { Logo } from "@/components/ui";
 import { CHAIN_NAMES, parseTarId } from "@/lib/chain";
 import { ROLE_LABELS } from "@/lib/passport";
@@ -30,7 +36,7 @@ export default async function ConsoleLayout({
   return (
     <div className="theme-soft min-h-screen lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
       <aside className="hidden border-r border-line bg-card lg:block">
-        <div className="sticky top-0 flex h-screen flex-col px-4 py-6">
+        <div className="sticky top-0 flex h-screen flex-col overflow-y-auto px-4 py-6">
           <Link href="/" className="px-2" aria-label="VERITRACE EV home">
             <Logo size={26} />
           </Link>
@@ -39,23 +45,33 @@ export default async function ConsoleLayout({
           </div>
           <SideNav canRegister={canRegister} />
 
-          <div className="mt-auto rounded-xl bg-paper p-4">
-            <div className="flex items-center gap-3">
-              <span
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold text-white"
-                aria-hidden
-              >
-                {initials(org.name)}
-              </span>
-              <p className="min-w-0 text-xs leading-snug text-muted">
-                Signed in as{" "}
-                <span className="block truncate text-sm font-semibold text-ink">
-                  {org.name}
+          <div className="mt-8 px-3 pb-2 text-xs font-semibold text-muted">
+            Your work
+          </div>
+          <YourWork org={org} />
+
+          <div className="mt-auto space-y-3 pt-6">
+            <Suspense fallback={<NetworkStatusSkeleton />}>
+              <NetworkStatus />
+            </Suspense>
+            <div className="rounded-xl bg-paper p-4">
+              <div className="flex items-center gap-3">
+                <span
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold text-white"
+                  aria-hidden
+                >
+                  {initials(org.name)}
                 </span>
-              </p>
-            </div>
-            <div className="mt-3 text-xs text-ink-2">
-              {ROLE_LABELS[org.role]}, {org.country}
+                <p className="min-w-0 text-xs leading-snug text-muted">
+                  Signed in as{" "}
+                  <span className="block truncate text-sm font-semibold text-ink">
+                    {org.name}
+                  </span>
+                </p>
+              </div>
+              <div className="mt-3 text-xs text-ink-2">
+                {ROLE_LABELS[org.role]}, {org.country}
+              </div>
             </div>
           </div>
         </div>
