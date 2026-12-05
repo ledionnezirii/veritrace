@@ -713,3 +713,229 @@ export function KeySpecs({ p, lang = "en" }: { p: Passport; lang?: Lang }) {
     </dl>
   );
 }
+
+type EuItem = { label: string; ok: boolean; value?: string };
+
+/** The passport data points the EU Battery Regulation asks for, and whether this passport carries each one. */
+export function euChecklist(
+  p: Passport,
+  previous?: Passport | null,
+  lang: Lang = "en",
+): { group: string; items: EuItem[] }[] {
+  const L = (s: string) => t(lang, s);
+  const b = p.battery;
+  const soh = healthReading(p, previous)?.event.data?.soh_percent;
+  const rc = b.recycled_content_percent;
+  const groups: { group: string; items: EuItem[] }[] = [
+    {
+      group: L("Identity and origin"),
+      items: [
+        {
+          label: L("Unique battery identifier"),
+          ok: true,
+          value: p.passport_id,
+        },
+        {
+          label: L("Manufacturer"),
+          ok: Boolean(b.manufacturer.name),
+          value: b.manufacturer.name,
+        },
+        {
+          label: L("Place and date of manufacture"),
+          ok: Boolean(b.production_country && b.production_date),
+          value: `${L(b.production_country)}, ${fmtDate(lang, b.production_date)}`,
+        },
+        {
+          label: L("Battery category"),
+          ok: Boolean(b.category),
+          value: L(b.category),
+        },
+        { label: L("Weight"), ok: b.mass_kg > 0, value: `${b.mass_kg} kg` },
+        {
+          label: L("QR code linking to the passport"),
+          ok: true,
+          value: L("On the printed battery label"),
+        },
+      ],
+    },
+    {
+      group: L("Composition"),
+      items: [
+        { label: L("Chemistry"), ok: Boolean(b.chemistry), value: b.chemistry },
+        {
+          label: L("Critical raw materials"),
+          ok: Boolean(b.critical_raw_materials?.length),
+          value: b.critical_raw_materials?.map((m) => L(m)).join(", "),
+        },
+        {
+          label: L("Recycled content share"),
+          ok: Boolean(rc && Object.keys(rc).length),
+          value: rc
+            ? Object.entries(rc)
+                .map(([m, v]) => `${L(m[0].toUpperCase() + m.slice(1))} ${v}%`)
+                .join(", ")
+            : undefined,
+        },
+        { label: L("Hazardous substances"), ok: false },
+      ],
+    },
+    {
+      group: L("Performance and durability"),
+      items: [
+        {
+          label: L("Rated capacity"),
+          ok: b.nominal_capacity_kwh > 0,
+          value: `${b.nominal_capacity_kwh} kWh`,
+        },
+        {
+          label: L("Minimum, nominal and maximum voltage"),
+          ok: b.voltage_min_v !== undefined && b.voltage_max_v !== undefined,
+          value:
+            b.voltage_min_v !== undefined
+              ? `${b.voltage_min_v} / ${b.nominal_voltage_v} / ${b.voltage_max_v} V`
+              : undefined,
+        },
+        {
+          label: L("Expected lifetime in cycles"),
+          ok: b.expected_lifetime_cycles !== undefined,
+          value:
+            b.expected_lifetime_cycles !== undefined
+              ? `${b.expected_lifetime_cycles}`
+              : undefined,
+        },
+      ],
+    },
+    {
+      group: L("Sustainability"),
+      items: [
+        {
+          label: L("Carbon footprint"),
+          ok: b.carbon_footprint_kg_co2e_per_kwh !== undefined,
+          value:
+            b.carbon_footprint_kg_co2e_per_kwh !== undefined
+              ? `${b.carbon_footprint_kg_co2e_per_kwh} kg CO₂e/kWh`
+              : undefined,
+        },
+        { label: L("Supply-chain due diligence report"), ok: false },
+      ],
+    },
+    {
+      group: L("Use and end of life"),
+      items: [
+        {
+          label: L("State of health"),
+          ok: soh !== undefined,
+          value:
+            soh !== undefined ? `${soh}%` : L("Not independently tested yet"),
+        },
+        {
+          label: L(
+            "Battery status (original, repurposed, re-used, remanufactured, waste)",
+          ),
+          ok: Boolean(p.eu_battery_status),
+          value: L(p.eu_battery_status ?? "original"),
+        },
+        {
+          label: L("Lifecycle and use history"),
+          ok: p.lifecycle_events.length > 0,
+          value: t(lang, "{n} recorded events", {
+            n: p.lifecycle_events.length,
+          }),
+        },
+        ...(p.lineage.previous_passport
+          ? [
+              {
+                label: L("Link to the original battery's passport"),
+                ok: true,
+                value: p.lineage.previous_passport.passport_id,
+              },
+            ]
+          : []),
+      ],
+    },
+  ];
+  return groups;
+}
+
+export function euSummary(
+  p: Passport,
+  previous?: Passport | null,
+): { have: number; total: number } {
+  const items = euChecklist(p, previous).flatMap((g) => g.items);
+  return { have: items.filter((i) => i.ok).length, total: items.length };
+}
+
+export function EuCompliance({
+  p,
+  previous,
+  lang = "en",
+}: {
+  p: Passport;
+  previous?: Passport | null;
+  lang?: Lang;
+}) {
+  const L = (s: string, v?: Record<string, string | number>) => t(lang, s, v);
+  const groups = euChecklist(p, previous, lang);
+  const { have, total } = euSummary(p, previous);
+  return (
+    <div className="space-y-5 p-5">
+      <div>
+        <div className="flex items-baseline justify-between gap-3 text-sm">
+          <span className="font-semibold">
+            {L("{have} of {total} data points present", { have, total })}
+          </span>
+          <span className="text-muted">
+            {Math.round((have / total) * 100)}%
+          </span>
+        </div>
+        <div
+          className="mt-2 h-2 overflow-hidden rounded-full bg-paper"
+          aria-hidden
+        >
+          <div
+            className="h-full rounded-full bg-ok"
+            style={{ width: `${(have / total) * 100}%` }}
+          />
+        </div>
+      </div>
+      <div className="grid gap-5 md:grid-cols-2">
+        {groups.map((g) => (
+          <div key={g.group}>
+            <h3 className="text-sm font-semibold">{g.group}</h3>
+            <ul className="mt-2 space-y-2">
+              {g.items.map((i) => (
+                <li key={i.label} className="flex gap-2.5 text-sm">
+                  <span
+                    className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[0.7rem] font-bold ${i.ok ? "bg-ok-soft text-ok" : "bg-paper text-muted"}`}
+                    aria-label={i.ok ? L("present") : L("missing")}
+                  >
+                    {i.ok ? "✓" : "–"}
+                  </span>
+                  <span className="min-w-0">
+                    <span className={i.ok ? "" : "text-muted"}>{i.label}</span>
+                    {i.ok && i.value ? (
+                      <span className="block text-xs text-muted [overflow-wrap:anywhere]">
+                        {i.value}
+                      </span>
+                    ) : (
+                      !i.ok && (
+                        <span className="block text-xs text-muted">
+                          {L("Not in this passport yet")}
+                        </span>
+                      )
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <p className="rounded-xl bg-paper p-3.5 text-xs leading-relaxed text-ink-2">
+        {L(
+          "For regulators and auditors: every value above is part of the anchored record, so its fingerprint can be checked against the blockchain without trusting this website. The battery passport becomes mandatory for EV batteries from 18 February 2027. This is a simplified overview for the demo, not legal advice.",
+        )}
+      </p>
+    </div>
+  );
+}

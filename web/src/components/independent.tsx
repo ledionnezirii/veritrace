@@ -13,6 +13,7 @@ import {
   type Passport,
 } from "@/lib/passport";
 import {
+  EuCompliance,
   HealthRing,
   Insights,
   Lineage,
@@ -342,6 +343,13 @@ export function IndependentVerifier({
             <div className="p-5">
               <Specs p={p} />
             </div>
+          </Card>
+          <Card>
+            <CardHeader
+              title="EU Battery Regulation"
+              hint="Passport data required by Regulation (EU) 2023/1542, Article 77 and Annex XIII"
+            />
+            <EuCompliance p={p} previous={state.previous} />
           </Card>
           <Card>
             <CardHeader

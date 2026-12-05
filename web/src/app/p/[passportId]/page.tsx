@@ -3,6 +3,8 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import {
+  EuCompliance,
+  euSummary,
   HealthRing,
   Insights,
   KeySpecs,
@@ -263,6 +265,17 @@ export default async function PublicPassport({
             <Insights p={p} lang={lang} />
           </div>
         </Card>
+
+        {fold(
+          L("EU Battery Regulation"),
+
+          L(
+            "{have} of {total} required data points present",
+            euSummary(p, previous),
+          ),
+
+          <EuCompliance p={p} previous={previous} lang={lang} />,
+        )}
 
         {(p.lineage.previous_passport || p.lineage.successor_passport) && (
           <Card>

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { DemoTools, EventForm, SecondLifeForm } from "@/components/forms";
 import { DEMO_TOOLS } from "@/lib/service";
 import {
+  EuCompliance,
   HealthRing,
   Insights,
   Lineage,
@@ -241,6 +242,14 @@ export default async function BatteryPage({
             <div className="p-5">
               <Specs p={p} />
             </div>
+          </Card>
+
+          <Card>
+            <CardHeader
+              title="EU Battery Regulation"
+              hint="Passport data required by Regulation (EU) 2023/1542, Article 77 and Annex XIII"
+            />
+            <EuCompliance p={p} previous={previous} />
           </Card>
         </div>
 
