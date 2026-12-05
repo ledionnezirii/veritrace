@@ -624,6 +624,13 @@ export function HealthRing({
                     u: usable,
                     n: p.battery.nominal_capacity_kwh,
                   })}
+                  {health!.fromPassport && (
+                    <div>
+                      {L("Recorded in passport {id}", {
+                        id: health!.fromPassport,
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
