@@ -40,7 +40,16 @@ async function send(method: "POST" | "PUT", url: string, payload: unknown): Prom
     throw new RegistryError(`Compellio Registry unreachable at ${REGISTRY_URL}. Is docker compose up? (${(e as Error).message})`);
   }
   if (res.status !== 201) {
-    throw new RegistryError(`Registry ${method} failed: HTTP ${res.status} ${await res.text().catch(() => "")}`.trim());
+    const detail = await res.text().catch(() => "");
+    // Keep the full server trace in the log; show people one readable line.
+    console.error(`Registry ${method} ${url} failed: HTTP ${res.status}\n${detail}`);
+    const first = detail.split(/\r?\n/)[0].replace(/^System\.\w+(\.\w+)*:\s*/, "").slice(0, 200);
+    const busy = /deployment failed|enough funds|timeout|timed out/i.test(detail);
+    throw new RegistryError(
+      busy
+        ? "The Compellio Registry could not write to the blockchain just now (the network may be busy). Nothing was saved. Please try again in a moment."
+        : `The Compellio Registry refused the request (HTTP ${res.status}${first ? `: ${first}` : ""}). Nothing was saved.`,
+    );
   }
   const tar = (await res.json()) as TarRecord;
   if (!sameHash(tar.checksum, sha256Text(body))) {
