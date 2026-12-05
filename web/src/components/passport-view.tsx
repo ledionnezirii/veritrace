@@ -213,7 +213,7 @@ export function Timeline({ p, lang = "en" }: { p: Passport; lang?: Lang }) {
               />
             )}
             <span
-              className={`z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold ${e.claim_type === "third_party_assessment" ? "bg-ok-soft text-ok" : "bg-brand-soft text-brand"}`}
+              className={`z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold ring-4 ring-white ${e.claim_type === "third_party_assessment" ? "bg-ok text-white" : "bg-ink text-white"}`}
             >
               {e.stage}
             </span>
@@ -239,9 +239,11 @@ export function Timeline({ p, lang = "en" }: { p: Passport; lang?: Lang }) {
                 </span>
                 <ClaimBadge claim={e.claim_type} lang={lang} />
               </div>
-              <p className="mt-1.5 text-sm text-ink-2">{e.description}</p>
+              <p className="mt-1.5 text-sm text-ink-2">
+                <KeepIds text={e.description} />
+              </p>
               {e.data && (
-                <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-lg bg-paper p-3 text-sm sm:grid-cols-3">
+                <dl className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg border border-line bg-white/60 p-3.5 text-sm sm:grid-cols-3">
                   {Object.entries(e.data).map(([k, v]) => (
                     <div key={k}>
                       <dt className="label">{t(lang, DATA_LABELS[k] ?? k)}</dt>
@@ -259,7 +261,7 @@ export function Timeline({ p, lang = "en" }: { p: Passport; lang?: Lang }) {
                 </dl>
               )}
               {e.evidence && (
-                <div className="mt-2 rounded-lg border border-line p-3">
+                <div className="mt-2.5 rounded-lg border border-line bg-white/60 p-3.5">
                   <div className="flex flex-wrap items-center gap-2 text-sm">
                     <svg
                       width="16"
@@ -420,7 +422,11 @@ export function HealthGauge({
             )}
             {health!.fromPassport && (
               <li>
-                <KeepIds text={L("Recorded in passport {id}", { id: health!.fromPassport })} />
+                <KeepIds
+                  text={L("Recorded in passport {id}", {
+                    id: health!.fromPassport,
+                  })}
+                />
               </li>
             )}
           </ul>
@@ -844,9 +850,15 @@ export function euChecklist(
         {
           label: L("Lifecycle and use history"),
           ok: p.lifecycle_events.length > 0,
-          value: t(lang, p.lifecycle_events.length === 1 ? "{n} recorded event" : "{n} recorded events", {
-            n: p.lifecycle_events.length,
-          }),
+          value: t(
+            lang,
+            p.lifecycle_events.length === 1
+              ? "{n} recorded event"
+              : "{n} recorded events",
+            {
+              n: p.lifecycle_events.length,
+            },
+          ),
         },
         ...(p.lineage.previous_passport
           ? [
@@ -894,50 +906,81 @@ export function EuCompliance({
             {Math.round((have / total) * 100)}%
           </span>
         </div>
-        <div
-          className="mt-2 h-2 overflow-hidden rounded-full bg-paper"
-          aria-hidden
-        >
-          <div
-            className="h-full rounded-full bg-ok"
-            style={{ width: `${(have / total) * 100}%` }}
-          />
+        <div className="mt-2.5 flex gap-1" aria-hidden>
+          {groups
+            .flatMap((g) => g.items)
+            .map((i) => (
+              <span
+                key={i.label}
+                title={i.label}
+                className={`h-2 flex-1 rounded-sm ${i.ok ? "bg-ok" : "bg-line-2"}`}
+              />
+            ))}
         </div>
       </div>
-      <div className="grid gap-5 md:grid-cols-2">
-        {groups.map((g) => (
-          <div key={g.group}>
-            <h3 className="text-sm font-semibold">{g.group}</h3>
-            <ul className="mt-2 space-y-2">
-              {g.items.map((i) => (
-                <li key={i.label} className="flex gap-2.5 text-sm">
-                  <span
-                    className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[0.7rem] font-bold ${i.ok ? "bg-ok-soft text-ok" : "bg-paper text-muted"}`}
-                    aria-label={i.ok ? L("present") : L("missing")}
-                  >
-                    {i.ok ? "✓" : "–"}
-                  </span>
-                  <span className="min-w-0">
-                    <span className={i.ok ? "" : "text-muted"}>{i.label}</span>
-                    {i.ok && i.value ? (
-                      <span className="block text-xs text-muted [overflow-wrap:anywhere]">
-                        {i.value}
+      <div className="grid gap-4 md:grid-cols-2">
+        {groups.map((g) => {
+          const done = g.items.filter((i) => i.ok).length;
+          return (
+            <div
+              key={g.group}
+              className="rounded-lg border border-line bg-white/60 p-4"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-sm font-semibold">{g.group}</h3>
+                <span
+                  className={`rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums ${done === g.items.length ? "bg-ok-soft text-ok" : "bg-paper text-ink-2"}`}
+                >
+                  {done}/{g.items.length}
+                </span>
+              </div>
+              <ul className="mt-3 space-y-2.5">
+                {g.items.map((i) => (
+                  <li key={i.label} className="flex gap-2.5 text-sm">
+                    <span
+                      className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full ${i.ok ? "bg-ok text-white" : "border border-dashed border-line-2 text-muted"}`}
+                      aria-label={i.ok ? L("present") : L("missing")}
+                    >
+                      {i.ok && (
+                        <svg
+                          width="10"
+                          height="10"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="3.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden
+                        >
+                          <path d="M5 12.5l4.5 4.5L19 7.5" />
+                        </svg>
+                      )}
+                    </span>
+                    <span className="min-w-0">
+                      <span className={i.ok ? "" : "text-muted"}>
+                        {i.label}
                       </span>
-                    ) : (
-                      !i.ok && (
-                        <span className="block text-xs text-muted">
-                          {L("Not in this passport yet")}
+                      {i.ok && i.value ? (
+                        <span className="block text-xs text-muted [overflow-wrap:anywhere]">
+                          {i.value}
                         </span>
-                      )
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+                      ) : (
+                        !i.ok && (
+                          <span className="block text-xs text-muted">
+                            {L("Not in this passport yet")}
+                          </span>
+                        )
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
       </div>
-      <p className="rounded-lg bg-paper p-3.5 text-xs leading-relaxed text-ink-2">
+      <p className="rounded-lg border border-line bg-white/60 p-3.5 text-xs leading-relaxed text-ink-2">
         {L(
           "For regulators and auditors: every value above is part of the anchored record, so its fingerprint can be checked against the blockchain without trusting this website. The battery passport becomes mandatory for EV batteries from 18 February 2027. This is a simplified overview for the demo, not legal advice.",
         )}

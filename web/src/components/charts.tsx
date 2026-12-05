@@ -135,7 +135,7 @@ export function BarList({ rows }: { rows: { label: string; count: number }[] }) 
             <span className="font-semibold">{r.count}</span>
           </div>
           <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-paper">
-            <div className="h-full rounded-full bg-brand transition-opacity group-hover:opacity-80" style={{ width: `${(r.count / max) * 100}%` }} />
+            <div className="h-full rounded-full bg-chart-info transition-opacity group-hover:opacity-80" style={{ width: `${(r.count / max) * 100}%` }} />
           </div>
         </li>
       ))}

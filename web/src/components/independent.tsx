@@ -51,9 +51,14 @@ async function resolve(input: string): Promise<string> {
   return matches[0].id;
 }
 
-async function load(input: string): Promise<Loaded> {
+async function load(
+  input: string,
+  onStep?: (n: number) => void,
+): Promise<Loaded> {
+  onStep?.(0);
   const tarId = await resolve(input);
   const tar = await getJson<Tar>(`/api/registry/${tarId}`);
+  onStep?.(1);
   const passport = tar.data as Passport;
   if (passport?.["@type"] !== "EVBatteryPassport")
     throw new Error("This TAR is not a VERITRACE battery passport.");
@@ -113,6 +118,86 @@ const STEPS = [
   ],
 ] as const;
 
+/** Live progress while the record is read from the Registry, then a skeleton of the result. */
+function LoadingSteps({ step, hasPrev }: { step: number; hasPrev: boolean }) {
+  const items = [
+    "Finding the passport in the Compellio Registry",
+    "Reading every anchored version",
+    ...(hasPrev ? ["Reading its first-life passport"] : []),
+  ];
+  return (
+    <section
+      className="shadow-card rounded-xl border border-line bg-card p-5 sm:p-6"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <div className="font-semibold">Verifying the passport</div>
+      <p className="text-sm text-muted">
+        Nothing here comes from the VERITRACE database.
+      </p>
+      <ol className="mt-4 space-y-3">
+        {items.map((label, i) => (
+          <li key={label} className="flex items-center gap-3 text-sm">
+            {i < step ? (
+              <span
+                className="grid h-5 w-5 place-items-center rounded-full bg-ok text-white"
+                aria-label="Done"
+              >
+                <svg
+                  width="11"
+                  height="11"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg>
+              </span>
+            ) : i === step ? (
+              <span
+                className="h-5 w-5 animate-spin rounded-full border-2 border-line-2 border-t-ink"
+                aria-label="In progress"
+              />
+            ) : (
+              <span
+                className="h-5 w-5 rounded-full border-2 border-line-2"
+                aria-label="Waiting"
+              />
+            )}
+            <span
+              className={
+                i > step
+                  ? "text-muted"
+                  : i === step
+                    ? "font-medium"
+                    : "text-ink-2"
+              }
+            >
+              {label}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div className="mt-6 grid gap-3 border-t border-line pt-5" aria-hidden>
+        <div className="skeleton h-6 w-2/3 max-w-sm" />
+        <div className="skeleton h-4 w-1/2 max-w-xs" />
+        <div className="mt-2 grid gap-4 sm:grid-cols-[112px_1fr]">
+          <div className="skeleton h-28 w-28 !rounded-full" />
+          <div className="grid content-center gap-2">
+            <div className="skeleton h-4 w-3/4" />
+            <div className="skeleton h-4 w-2/3" />
+            <div className="skeleton h-4 w-1/2" />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function IndependentVerifier({
   initial,
   examples = [],
@@ -124,17 +209,20 @@ export function IndependentVerifier({
   const [input, setInput] = useState(initial);
   const [state, setState] = useState<{
     loading: boolean;
+    step?: number;
+    hasPrev?: boolean;
     data?: Loaded;
     previous?: Passport | null;
     error?: string;
-  }>({ loading: !!initial });
+  }>({ loading: !!initial, step: 0 });
 
   const start = useCallback(
     (value: string) =>
-      load(value)
+      load(value, (step) => setState((s) => ({ ...s, step })))
         .then(async (data) => {
           // A second-life passport's health may come from its first life: read that record from the Registry too.
           const prev = data.passport.lineage.previous_passport;
+          if (prev) setState((s) => ({ ...s, step: 2, hasPrev: true }));
           const previous = prev
             ? await load(prev.tar_id).then(
                 (d) => d.passport,
@@ -153,7 +241,7 @@ export function IndependentVerifier({
 
   const go = (value: string) => {
     if (!value.trim()) return;
-    setState({ loading: true });
+    setState({ loading: true, step: 0 });
     router.replace(`/verify?id=${encodeURIComponent(value.trim())}`);
   };
   const p = state.data?.passport;
@@ -192,7 +280,22 @@ export function IndependentVerifier({
               className="input !py-3 !pl-11 font-mono text-sm"
             />
           </div>
-          <button className="btn btn-primary !px-6 !py-3">Verify</button>
+          <button
+            className="btn btn-primary !px-6 !py-3 disabled:opacity-80"
+            disabled={state.loading}
+          >
+            {state.loading ? (
+              <>
+                <span
+                  className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
+                  aria-hidden
+                />
+                Verifying…
+              </>
+            ) : (
+              "Verify"
+            )}
+          </button>
         </form>
         {examples.length > 0 && (
           <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
@@ -237,13 +340,7 @@ export function IndependentVerifier({
       )}
 
       {state.loading && (
-        <div className="shadow-card flex items-center gap-3 rounded-xl border border-line bg-card p-5 text-sm text-ink-2">
-          <span
-            className="h-5 w-5 animate-spin rounded-full border-2 border-brand-soft border-t-brand"
-            aria-hidden
-          />
-          Reading the Registry and the blockchain…
-        </div>
+        <LoadingSteps step={state.step ?? 0} hasPrev={!!state.hasPrev} />
       )}
       {state.error && (
         <p className="rounded-xl border border-bad/30 bg-bad-soft px-5 py-4 text-sm text-bad">
@@ -252,7 +349,7 @@ export function IndependentVerifier({
       )}
 
       {state.data && p && (
-        <>
+        <div className="reveal space-y-6">
           <section className="shadow-card rounded-xl border border-line bg-card p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-sm font-medium text-muted">
@@ -288,77 +385,84 @@ export function IndependentVerifier({
             </div>
           </section>
 
-          <VerifyPanel
-            tarId={state.data.tar.id}
-            version={state.data.tar.version}
-            displayed={p}
-          />
-
-          <div className="grid gap-6 md:grid-cols-2">
-            <Card>
-              <CardHeader
-                title="Its story in short"
-                hint="From the anchored records"
-              />
-              <div className="px-5 pb-5 pt-4">
-                <StorySteps p={p} previous={state.previous} />
-              </div>
-            </Card>
-            <Card>
-              <CardHeader
-                title="Buyer checklist"
-                hint="Derived only from the anchored record"
-              />
-              <div className="pt-2">
-                <Insights p={p} />
-              </div>
-            </Card>
-          </div>
-
-          {(p.lineage.previous_passport || p.lineage.successor_passport) && (
-            <Card>
-              <CardHeader
-                title="Passport lineage"
-                hint="Follow the links: each one is verified the same way"
-              />
-              <div className="p-5 pt-4">
-                <Lineage
-                  p={p}
-                  hrefFor={(pid) => `/verify?id=${encodeURIComponent(pid)}`}
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+            <div className="min-w-0 space-y-6">
+              <Card>
+                <CardHeader
+                  title="Its story in short"
+                  hint="From the anchored records"
                 />
-              </div>
-            </Card>
-          )}
-          <Card>
-            <CardHeader
-              title="Lifecycle history"
-              hint={`${chronological(p.lifecycle_events).length} ${chronological(p.lifecycle_events).length === 1 ? "event" : "events"}, as anchored`}
-            />
-            <div className="p-5">
-              <Timeline p={p} />
+                <div className="px-5 pb-5 pt-4">
+                  <StorySteps p={p} previous={state.previous} />
+                </div>
+              </Card>
+
+              {(p.lineage.previous_passport ||
+                p.lineage.successor_passport) && (
+                <Card>
+                  <CardHeader
+                    title="Passport lineage"
+                    hint="Follow the links: each one is verified the same way"
+                  />
+                  <div className="p-5 pt-4">
+                    <Lineage
+                      p={p}
+                      hrefFor={(pid) => `/verify?id=${encodeURIComponent(pid)}`}
+                    />
+                  </div>
+                </Card>
+              )}
+              <Card>
+                <CardHeader
+                  title="Lifecycle history"
+                  hint={`${chronological(p.lifecycle_events).length} ${chronological(p.lifecycle_events).length === 1 ? "event" : "events"}, as anchored`}
+                />
+                <div className="p-5">
+                  <Timeline p={p} />
+                </div>
+              </Card>
+              <Card>
+                <CardHeader title="Specifications" />
+                <div className="p-5">
+                  <Specs p={p} />
+                </div>
+              </Card>
+              <Card>
+                <CardHeader
+                  title="EU Battery Regulation"
+                  hint="Passport data required by Regulation (EU) 2023/1542, Article 77 and Annex XIII"
+                />
+                <EuCompliance p={p} previous={state.previous} />
+              </Card>
             </div>
-          </Card>
-          <Card>
-            <CardHeader title="Specifications" />
-            <div className="p-5">
-              <Specs p={p} />
-            </div>
-          </Card>
-          <Card>
-            <CardHeader
-              title="EU Battery Regulation"
-              hint="Passport data required by Regulation (EU) 2023/1542, Article 77 and Annex XIII"
-            />
-            <EuCompliance p={p} previous={state.previous} />
-          </Card>
-          <Card>
-            <CardHeader
-              title="Every version, from the Registry"
-              hint="Verify any earlier version against the chain"
-            />
-            <VersionHistory tarId={state.data.tar.id} rows={state.data.rows} />
-          </Card>
-        </>
+            <aside className="min-w-0 space-y-6">
+              <VerifyPanel
+                tarId={state.data.tar.id}
+                version={state.data.tar.version}
+                displayed={p}
+              />
+              <Card>
+                <CardHeader
+                  title="Buyer checklist"
+                  hint="Derived only from the anchored record"
+                />
+                <div className="pt-2">
+                  <Insights p={p} />
+                </div>
+              </Card>
+              <Card>
+                <CardHeader
+                  title="Every version, from the Registry"
+                  hint="Verify any earlier version against the chain"
+                />
+                <VersionHistory
+                  tarId={state.data.tar.id}
+                  rows={state.data.rows}
+                />
+              </Card>
+            </aside>
+          </div>
+        </div>
       )}
     </div>
   );

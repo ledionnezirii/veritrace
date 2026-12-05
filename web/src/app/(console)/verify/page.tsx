@@ -17,7 +17,7 @@ export default async function VerifyPage({
     status: r.payload.status,
   }));
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-6xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">
           Verify a battery passport

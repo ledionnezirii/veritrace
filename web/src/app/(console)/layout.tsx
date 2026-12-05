@@ -28,7 +28,7 @@ export default async function ConsoleLayout({
   const canRegister = org.role === "manufacturer";
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
+    <div className="theme-soft min-h-screen lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
       <aside className="hidden border-r border-line bg-card lg:block">
         <div className="sticky top-0 flex h-screen flex-col px-4 py-6">
           <Link href="/" className="px-2" aria-label="VERITRACE EV home">
