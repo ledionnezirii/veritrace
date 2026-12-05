@@ -87,7 +87,11 @@ export default async function BatteryPage({
       p.current_operator.name,
       ROLE_LABELS[p.current_operator.role],
     ],
-    ["Anchored versions", `v${row.currentVersion}`, "Each one on-chain"],
+    [
+      "Anchored versions",
+      String(row.currentVersion),
+      row.currentVersion === 1 ? "Written on-chain" : "Each one written on-chain",
+    ],
     [
       "Lifecycle events",
       String(events.length),
@@ -95,7 +99,9 @@ export default async function BatteryPage({
         const n = events.filter(
           (e) => e.claim_type === "third_party_assessment",
         ).length;
-        return `${n} independent ${n === 1 ? "test" : "tests"}`;
+        return n === 0
+          ? "No independent tests"
+          : `${n} independent ${n === 1 ? "test" : "tests"}`;
       })(),
     ],
   ];
@@ -115,7 +121,7 @@ export default async function BatteryPage({
         </span>
       </nav>
 
-      <section className="shadow-card rounded-2xl border border-line bg-card p-5 sm:p-6">
+      <section className="shadow-card rounded-xl border border-line bg-card p-5 sm:p-6">
         <div className="flex gap-6">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-3">
@@ -169,7 +175,7 @@ export default async function BatteryPage({
             title="Open the public passport"
           >
             <div
-              className="h-32 w-32 rounded-xl border border-line bg-white p-1.5"
+              className="h-32 w-32 rounded-lg border border-line bg-white p-1.5"
               dangerouslySetInnerHTML={{ __html: qr }}
             />
             <div className="mt-1.5 text-xs font-medium text-ink-2">
@@ -179,14 +185,11 @@ export default async function BatteryPage({
         </div>
       </section>
 
-      <dl className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <dl className="shadow-card grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line xl:grid-cols-4">
         {facts.map(([k, v, note]) => (
-          <div
-            key={k}
-            className="shadow-card min-w-0 rounded-2xl border border-line bg-card p-4 sm:p-5"
-          >
-            <dt className="text-sm text-muted">{k}</dt>
-            <dd className="mt-1 text-xl font-bold leading-tight [overflow-wrap:anywhere]">
+          <div key={k} className="min-w-0 bg-card px-4 py-4 sm:px-5">
+            <dt className="text-sm text-ink-2">{k}</dt>
+            <dd className="mt-1 text-xl font-semibold leading-tight [overflow-wrap:anywhere]">
               {v}
             </dd>
             <dd className="mt-0.5 truncate text-xs text-muted">{note}</dd>
@@ -227,7 +230,11 @@ export default async function BatteryPage({
           <Card>
             <CardHeader
               title="Lifecycle history"
-              hint={`${events.length} ${events.length === 1 ? "event" : "events"}, each one anchored as a TAR version`}
+              hint={
+                events.length === 1
+                  ? "1 event, anchored as a TAR version"
+                  : `${events.length} events, each anchored as a TAR version`
+              }
             />
             <div className="p-5">
               <Timeline p={p} />
@@ -299,7 +306,7 @@ export default async function BatteryPage({
           {types.length === 0 && !secondLife && (
             <Card className="flex gap-3 p-5 text-sm text-ink-2">
               <span
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-paper text-muted"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-paper text-muted"
                 aria-hidden
               >
                 <svg
@@ -365,7 +372,7 @@ export default async function BatteryPage({
                 />
               </a>
               <div className="flex items-start gap-2">
-                <code className="hash min-w-0 flex-1 rounded-xl bg-paper p-2.5 text-[0.7rem] text-ink-2">
+                <code className="hash min-w-0 flex-1 rounded-lg bg-paper p-2.5 text-[0.7rem] text-ink-2">
                   {badgeHtml}
                 </code>
                 <CopyButton

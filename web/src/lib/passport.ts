@@ -256,7 +256,12 @@ export function passportInsights(p: Passport, now = new Date(), lang: Lang = "en
   const withEvidence = events.filter((e) => e.evidence).length;
   out.push({
     tone: withEvidence ? "info" : "warn",
-    title: t(lang, "{a} of {b} events backed by a document", { a: withEvidence, b: events.length }),
+    title:
+      withEvidence === 0
+        ? t(lang, "No documents attached yet")
+        : withEvidence === events.length
+          ? t(lang, "Every event has a supporting document")
+          : t(lang, "{a} of {b} events have a supporting document", { a: withEvidence, b: events.length }),
     detail: t(lang, "Documents stay off-chain; their SHA-256 fingerprints are anchored, so any copy can be checked here."),
   });
 
@@ -280,8 +285,16 @@ export function passportInsights(p: Passport, now = new Date(), lang: Lang = "en
   const operators = new Set(events.map((e) => e.organisation.id)).size;
   out.push({
     tone: "info",
-    title: t(lang, "{n} recorded handover(s) · {o} organisations involved", { n: handovers, o: operators }),
-    detail: t(lang, "Each handover was submitted by the operator who held the battery at that time."),
+    title:
+      handovers === 0
+        ? t(lang, "No change of operator recorded")
+        : handovers === 1
+          ? t(lang, "Changed hands once")
+          : t(lang, "Changed hands {n} times", { n: handovers }),
+    detail:
+      operators === 1
+        ? t(lang, "All events were recorded by one organisation.")
+        : t(lang, "{o} organisations recorded events. Each handover was submitted by the operator who held the battery at the time.", { o: operators }),
   });
 
   if (p.lineage.previous_passport) {

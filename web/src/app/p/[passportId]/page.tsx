@@ -75,7 +75,7 @@ export default async function PublicPassport({
   const here = (pid: string) => `/p/${encodeURIComponent(pid)}?lang=${lang}`;
 
   const fold = (title: string, hint: string, body: React.ReactNode) => (
-    <details className="shadow-card group rounded-2xl border border-line bg-card [&_summary::-webkit-details-marker]:hidden">
+    <details className="shadow-card group rounded-xl border border-line bg-card [&_summary::-webkit-details-marker]:hidden">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4">
         <span>
           <span className="block font-bold">{title}</span>
@@ -108,7 +108,7 @@ export default async function PublicPassport({
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
           <Logo />
           <nav
-            className="flex rounded-xl bg-paper p-1 text-xs font-semibold"
+            className="flex rounded-lg bg-paper p-1 text-xs font-semibold"
             aria-label="Language"
           >
             {LANGS.map((l) => (
@@ -170,7 +170,7 @@ export default async function PublicPassport({
                 "Battery passport {id}: health, history and on-chain proof",
                 { id: p.passport_id },
               )}
-              label={L("Share with a buyer")}
+              label={L("Share link")}
               copiedLabel={L("Link copied")}
               className="btn btn-secondary w-full !whitespace-normal text-center"
             />
@@ -216,7 +216,7 @@ export default async function PublicPassport({
                   {pending.map((r, i) => (
                     <li
                       key={i}
-                      className="flex items-center gap-2 rounded-xl bg-warn-soft px-3 py-2.5 text-sm text-warn"
+                      className="flex items-center gap-2 rounded-lg bg-warn-soft px-3 py-2.5 text-sm text-warn"
                     >
                       <span
                         className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-warn"
@@ -332,10 +332,10 @@ export default async function PublicPassport({
 
         <Link
           href={`/verify?id=${encodeURIComponent(row.tarId)}`}
-          className="shadow-card flex items-center gap-4 rounded-2xl border border-line bg-card px-5 py-4 text-sm hover:border-brand"
+          className="shadow-card flex items-center gap-4 rounded-xl border border-line bg-card px-5 py-4 text-sm hover:border-brand"
         >
           <span
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"
             aria-hidden
           >
             <svg

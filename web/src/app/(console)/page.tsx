@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import {
   BarList,
   Donut,
@@ -34,49 +33,26 @@ function bandKey(soh?: number): keyof typeof BAND_COLORS {
   return soh >= 80 ? "ok" : soh >= 70 ? "warn" : soh >= 50 ? "info" : "bad";
 }
 
-const tile = (d: ReactNode) => (
-  <svg
-    width="22"
-    height="22"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden
-  >
-    {d}
-  </svg>
-);
-
 function Kpi({
   label,
   value,
   note,
-  icon,
-  tone,
+  alert = false,
 }: {
   label: string;
   value: number;
   note: string;
-  icon: ReactNode;
-  tone: string;
+  alert?: boolean;
 }) {
   return (
-    <div className="shadow-card flex flex-col items-start gap-3 rounded-2xl border border-line bg-card p-4 sm:flex-row sm:gap-4 sm:p-5">
-      <span
-        className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl sm:h-12 sm:w-12 ${tone}`}
+    <div className="min-w-0 bg-card px-4 py-4 sm:px-5">
+      <div className="text-sm text-ink-2">{label}</div>
+      <div
+        className={`mt-1 text-3xl font-semibold leading-none tracking-tight ${alert ? "text-warn" : ""}`}
       >
-        {icon}
-      </span>
-      <div className="min-w-0">
-        <div className="text-sm text-muted">{label}</div>
-        <div className="mt-0.5 text-[1.75rem] font-bold leading-tight">
-          {value}
-        </div>
-        <div className="mt-0.5 text-xs text-muted">{note}</div>
+        {value}
       </div>
+      <div className="mt-2 text-xs text-muted">{note}</div>
     </div>
   );
 }
@@ -226,56 +202,19 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <Kpi
-          label="Passports"
-          value={allRows.length}
-          note={`${inUse} in use today`}
-          tone="bg-brand-soft text-brand"
-          icon={tile(
-            <>
-              <rect x="2.5" y="6.5" width="16" height="11" rx="2.2" />
-              <path d="M21.5 10.5v3M6.5 10v4M10 10v4M13.5 10v4" />
-            </>,
-          )}
-        />
+      <div className="shadow-card grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-line gap-px xl:grid-cols-4">
+        <Kpi label="Passports" value={allRows.length} note={`${inUse} in use today`} />
         <Kpi
           label="Anchored versions"
           value={versions}
           note={chain ? `On ${chain}` : "Through the Compellio Registry"}
-          tone="bg-[#f1edfe] text-[#6a4ee0]"
-          icon={tile(
-            <>
-              <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
-              <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
-            </>,
-          )}
         />
-        <Kpi
-          label="Second-life passports"
-          value={secondLife}
-          note="Reused instead of recycled"
-          tone="bg-ok-soft text-ok"
-          icon={tile(
-            <>
-              <path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5" />
-              <path d="M20 4v4.5h-4.5" />
-              <path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5" />
-              <path d="M4 20v-4.5h4.5" />
-            </>,
-          )}
-        />
+        <Kpi label="Second-life passports" value={secondLife} note="Reused instead of recycled" />
         <Kpi
           label="Open test requests"
           value={requests.length}
-          note="From buyers, for you to handle"
-          tone="bg-warn-soft text-warn"
-          icon={tile(
-            <>
-              <path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3" />
-              <path d="M7.5 14h9" />
-            </>,
-          )}
+          note={requests.length ? "From buyers, waiting for you" : "None waiting"}
+          alert={requests.length > 0}
         />
       </div>
 

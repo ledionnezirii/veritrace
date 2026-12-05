@@ -44,13 +44,13 @@ export function SubmitButton({
 function Msg({ state }: { state: ActionState }) {
   if (state?.error)
     return (
-      <p className="rounded-xl bg-bad-soft px-3.5 py-2.5 text-sm text-bad">
+      <p className="rounded-lg bg-bad-soft px-3.5 py-2.5 text-sm text-bad">
         {state.error}
       </p>
     );
   if (state?.ok)
     return (
-      <p className="rounded-xl bg-ok-soft px-3.5 py-2.5 text-sm text-ok">
+      <p className="rounded-lg bg-ok-soft px-3.5 py-2.5 text-sm text-ok">
         ✓ {state.ok}
       </p>
     );
@@ -109,7 +109,7 @@ export function OrgSwitcher({ orgs, current }: { orgs: Org[]; current: Org }) {
         name="org"
         defaultValue={current.id}
         onChange={() => ref.current?.requestSubmit()}
-        className="max-w-[11rem] rounded-xl border border-line-2 bg-white px-3 py-2 text-sm font-medium text-ink hover:border-brand/50 sm:max-w-[21rem]"
+        className="max-w-[11rem] rounded-lg border border-line-2 bg-white px-3 py-2 text-sm font-medium text-ink hover:border-brand/50 sm:max-w-[21rem]"
       >
         {orgs.map((o) => (
           <option key={o.id} value={o.id} className="text-ink">
@@ -154,36 +154,17 @@ function Unit({
 function Section({
   title,
   hint,
-  icon,
   children,
 }: {
   title: string;
   hint: string;
-  icon: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <section className="shadow-card rounded-2xl border border-line bg-card">
-      <div className="flex items-start gap-3 border-b border-line px-5 py-4">
-        <span
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"
-          aria-hidden
-        >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            {icon}
-          </svg>
-        </span>
+    <section className="shadow-card rounded-xl border border-line bg-card">
+      <div className="border-b border-line px-5 py-4">
         <div>
-          <h2 className="font-bold">{title}</h2>
+          <h2 className="font-semibold">{title}</h2>
           <p className="text-sm text-muted">{hint}</p>
         </div>
       </div>
@@ -218,12 +199,6 @@ export function RegisterForm({ orgName }: { orgName: string }) {
         <Section
           title="Battery"
           hint="What the pack is and its ratings"
-          icon={
-            <>
-              <rect x="2.5" y="6.5" width="16" height="11" rx="2.2" />
-              <path d="M21.5 10.5v3" />
-            </>
-          }
         >
           <Field label="Model">
             <input
@@ -265,12 +240,6 @@ export function RegisterForm({ orgName }: { orgName: string }) {
         <Section
           title="Production"
           hint="Where and when it was made"
-          icon={
-            <>
-              <path d="M3 20V9l5 3V9l5 3V5h8v15z" />
-              <path d="M3 20h18" />
-            </>
-          }
         >
           <Field label="Production date">
             <input
@@ -294,12 +263,6 @@ export function RegisterForm({ orgName }: { orgName: string }) {
         <Section
           title="EU battery passport data"
           hint="Declared by the manufacturer, as the EU Battery Regulation asks"
-          icon={
-            <>
-              <path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15" />
-              <path d="M5 19l7-7" />
-            </>
-          }
         >
           <Field label="Minimum voltage">
             <Unit name="voltage_min_v" unit="V" defaultValue="300" />
@@ -362,12 +325,6 @@ export function RegisterForm({ orgName }: { orgName: string }) {
         <Section
           title="Evidence and note"
           hint="Optional: a test report or certificate from the factory"
-          icon={
-            <>
-              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-              <path d="M14 3v5h5M9 13h6M9 17h4" />
-            </>
-          }
         >
           <div className="sm:col-span-2">
             <EvidenceInput />
@@ -385,7 +342,7 @@ export function RegisterForm({ orgName }: { orgName: string }) {
         </Section>
       </div>
 
-      <aside className="shadow-card rounded-2xl border border-line bg-card p-5 lg:sticky lg:top-24">
+      <aside className="shadow-card rounded-xl border border-line bg-card p-5 lg:sticky lg:top-24">
         <h2 className="font-bold">What you get</h2>
         <p className="mt-1 text-sm text-muted">Issued by {orgName}.</p>
         <ol className="mt-4 space-y-4">
@@ -466,7 +423,7 @@ export function EventForm({
       </div>
 
       {fields.includes("assessment") && (
-        <div className="grid gap-4 rounded-xl border border-ok/20 bg-ok-soft/50 p-4 sm:grid-cols-2">
+        <div className="grid gap-4 rounded-lg border border-ok/20 bg-ok-soft/50 p-4 sm:grid-cols-2">
           <Field label="State of Health (SoH) %">
             <input
               name="soh_percent"

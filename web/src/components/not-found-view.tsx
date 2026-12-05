@@ -5,7 +5,7 @@ export function NotFoundView({ inConsole = false }: { inConsole?: boolean }) {
   return (
     <div className="mx-auto max-w-lg py-10 text-center">
       <span
-        className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand-soft text-brand"
+        className="mx-auto grid h-14 w-14 place-items-center rounded-xl bg-brand-soft text-brand"
         aria-hidden
       >
         <svg

@@ -77,7 +77,7 @@ async function verifyVersion(
     checks: [
       {
         label: t(lang, "Version {v} is anchored on-chain", { v: version }),
-        detail: t(lang, "Contract holds {n} version(s)", { n: chain.total }),
+        detail: chain.total === 1 ? t(lang, "Contract holds 1 version") : t(lang, "Contract holds {n} versions", { n: chain.total }),
         ok: chain.total === version && !!chain.checksum,
       },
       {
@@ -148,7 +148,7 @@ export function VerifyPanel({
 
   return (
     <div
-      className={`rounded-2xl border p-5 ${
+      className={`rounded-xl border p-5 ${
         tone === "ok"
           ? "border-ok/30 bg-ok-soft"
           : tone === "bad"
@@ -201,7 +201,7 @@ export function VerifyPanel({
           disabled={running}
           aria-label={t(lang, "Re-verify")}
           title={t(lang, "Re-verify")}
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line-2 bg-white text-ink-2 hover:text-ink disabled:opacity-50"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line-2 bg-white text-ink-2 hover:text-ink disabled:opacity-50"
         >
           <svg
             width="16"
@@ -396,7 +396,7 @@ export function VersionHistory({
               {r.checksum.toLowerCase()}
             </div>
             {open === r.version && st && st !== "loading" && st.json && (
-              <pre className="mt-2 max-h-80 overflow-auto rounded-xl bg-ink p-3 text-[0.7rem] leading-relaxed text-white/90">
+              <pre className="mt-2 max-h-80 overflow-auto rounded-lg bg-ink p-3 text-[0.7rem] leading-relaxed text-white/90">
                 {st.json}
               </pre>
             )}
@@ -441,7 +441,7 @@ export function EvidenceCheck({
         const f = e.dataTransfer.files[0];
         if (f) check(f);
       }}
-      className={`mt-2 rounded-xl border border-dashed p-2.5 text-xs transition ${drag ? "border-brand bg-brand-soft" : "border-line-2"}`}
+      className={`mt-2 rounded-lg border border-dashed p-2.5 text-xs transition ${drag ? "border-brand bg-brand-soft" : "border-line-2"}`}
     >
       <label className="flex cursor-pointer flex-wrap items-center gap-2">
         <span className="font-semibold text-brand">

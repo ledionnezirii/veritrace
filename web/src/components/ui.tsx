@@ -19,7 +19,7 @@ export function Logo({ light = false, size = 22 }: { light?: boolean; size?: num
 
 export function Card({ children, className = "", id }: { children: ReactNode; className?: string; id?: string }) {
   return (
-    <section id={id} className={`shadow-card scroll-mt-4 rounded-2xl border border-line bg-card ${className}`}>
+    <section id={id} className={`shadow-card scroll-mt-4 rounded-xl border border-line bg-card ${className}`}>
       {children}
     </section>
   );
@@ -83,5 +83,23 @@ export function DemoBanner({ lang = "en" }: { lang?: Lang }) {
     <div className="bg-warn-soft px-4 py-1.5 text-center text-xs font-medium text-warn">
       {t(lang, "Demo environment: all batteries, organisations and measurements are fictional test data.")}
     </div>
+  );
+}
+
+/** Keeps passport IDs such as VT-2021-NMC-786353 on one line inside running text. */
+export function KeepIds({ text }: { text: string }) {
+  const parts = text.split(/(VT-[A-Z0-9-]*[A-Z0-9])/);
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 ? (
+          <span key={i} className="whitespace-nowrap">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </>
   );
 }

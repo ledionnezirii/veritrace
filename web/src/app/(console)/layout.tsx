@@ -39,7 +39,7 @@ export default async function ConsoleLayout({
           </div>
           <SideNav canRegister={canRegister} />
 
-          <div className="mt-auto rounded-2xl bg-paper p-4">
+          <div className="mt-auto rounded-xl bg-paper p-4">
             <div className="flex items-center gap-3">
               <span
                 className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold text-white"
@@ -92,7 +92,7 @@ export default async function ConsoleLayout({
                 type="search"
                 placeholder="Search passport ID, model or operator"
                 aria-label="Search passports"
-                className="w-full rounded-xl border border-line bg-paper py-2.5 pl-10 pr-3 text-sm outline-none placeholder:text-muted focus:border-brand focus:bg-white focus:ring-3 focus:ring-brand-soft"
+                className="w-full rounded-lg border border-line bg-paper py-2.5 pl-10 pr-3 text-sm outline-none placeholder:text-muted focus:border-brand focus:bg-white focus:ring-3 focus:ring-brand-soft"
               />
             </form>
             <div className="ml-auto flex items-center gap-3">

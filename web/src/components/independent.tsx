@@ -160,7 +160,7 @@ export function IndependentVerifier({
 
   return (
     <div className="space-y-6">
-      <section className="shadow-card rounded-2xl border border-line bg-card p-5 sm:p-6">
+      <section className="shadow-card rounded-xl border border-line bg-card p-5 sm:p-6">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -224,9 +224,9 @@ export function IndependentVerifier({
           {STEPS.map(([title, text], i) => (
             <li
               key={title}
-              className="shadow-card rounded-2xl border border-line bg-card p-5"
+              className="shadow-card rounded-xl border border-line bg-card p-5"
             >
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-soft text-sm font-bold text-brand">
+              <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand-soft text-sm font-bold text-brand">
                 {i + 1}
               </span>
               <div className="mt-3 font-semibold">{title}</div>
@@ -237,7 +237,7 @@ export function IndependentVerifier({
       )}
 
       {state.loading && (
-        <div className="shadow-card flex items-center gap-3 rounded-2xl border border-line bg-card p-5 text-sm text-ink-2">
+        <div className="shadow-card flex items-center gap-3 rounded-xl border border-line bg-card p-5 text-sm text-ink-2">
           <span
             className="h-5 w-5 animate-spin rounded-full border-2 border-brand-soft border-t-brand"
             aria-hidden
@@ -246,14 +246,14 @@ export function IndependentVerifier({
         </div>
       )}
       {state.error && (
-        <p className="rounded-2xl border border-bad/30 bg-bad-soft px-5 py-4 text-sm text-bad">
+        <p className="rounded-xl border border-bad/30 bg-bad-soft px-5 py-4 text-sm text-bad">
           {state.error}
         </p>
       )}
 
       {state.data && p && (
         <>
-          <section className="shadow-card rounded-2xl border border-line bg-card p-5 sm:p-6">
+          <section className="shadow-card rounded-xl border border-line bg-card p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-sm font-medium text-muted">
                 Read directly from the Compellio Registry

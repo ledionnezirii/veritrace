@@ -52,7 +52,7 @@ export function SideNav({ canRegister }: { canRegister: boolean }) {
           key={i.href}
           href={i.href}
           aria-current={i.active ? "page" : undefined}
-          className={`flex items-center gap-3 rounded-xl px-3 py-2.5 font-semibold transition-colors ${
+          className={`flex items-center gap-3 rounded-lg px-3 py-2.5 font-semibold transition-colors ${
             i.active ? "bg-brand text-white shadow-[0_4px_12px_-4px_rgba(53,99,233,0.6)]" : "text-ink-2 hover:bg-paper hover:text-ink"
           }`}
         >

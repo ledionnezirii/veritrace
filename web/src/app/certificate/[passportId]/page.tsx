@@ -56,7 +56,7 @@ export default async function Certificate({ params, searchParams }: PageProps<"/
           ← {L("Back to the passport")}
         </Link>
         <div className="flex items-center gap-2">
-          <nav className="flex rounded-xl bg-card p-1 text-xs font-semibold shadow-sm" aria-label="Language">
+          <nav className="flex rounded-lg bg-card p-1 text-xs font-semibold shadow-sm" aria-label="Language">
             {LANGS.map((l) => (
               <Link key={l} href={`?lang=${l}`} className={`rounded-lg px-3 py-1.5 uppercase ${l === lang ? "bg-brand-soft text-brand" : "text-muted hover:text-ink"}`}>
                 {l}
@@ -67,7 +67,7 @@ export default async function Certificate({ params, searchParams }: PageProps<"/
         </div>
       </div>
 
-      <article className="cert-frame mx-auto max-w-[210mm] rounded-xl bg-card p-2 shadow-[0_12px_40px_-20px_rgba(17,26,51,0.45)] print:rounded-none print:shadow-none">
+      <article className="cert-frame mx-auto max-w-[210mm] rounded-lg bg-card p-2 shadow-[0_12px_40px_-20px_rgba(17,26,51,0.45)] print:rounded-none print:shadow-none">
         <header className="passport-band rounded-lg px-6 py-5 text-white print:py-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Logo light />
@@ -112,7 +112,7 @@ export default async function Certificate({ params, searchParams }: PageProps<"/
             ))}
           </section>
 
-          <section className="grid gap-5 rounded-xl bg-paper p-5 sm:grid-cols-2 sm:items-center">
+          <section className="grid gap-5 rounded-lg bg-paper p-5 sm:grid-cols-2 sm:items-center">
             <LiveSeal tarId={row.tarId} version={row.currentVersion} displayed={p} lang={lang} />
             <dl className="grid gap-1.5 text-xs sm:border-l sm:border-line-2 sm:pl-5">
               <div>

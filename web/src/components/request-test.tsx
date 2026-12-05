@@ -17,7 +17,7 @@ function Send({ lang }: { lang: Lang }) {
 export function RequestTestForm({ passportId, labs, lang }: { passportId: string; labs: { id: string; name: string; country: string }[]; lang: Lang }) {
   const [state, action] = useActionState<ActionState, FormData>(requestTest, undefined);
   const L = (s: string) => t(lang, s);
-  if (state?.ok) return <p className="rounded-xl bg-ok-soft px-4 py-3 text-sm font-medium text-ok">✓ {state.ok}</p>;
+  if (state?.ok) return <p className="rounded-lg bg-ok-soft px-4 py-3 text-sm font-medium text-ok">✓ {state.ok}</p>;
 
   return (
     <form action={action} className="grid gap-3">

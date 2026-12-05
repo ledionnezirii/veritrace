@@ -17,7 +17,7 @@ import {
   healthBand,
   healthReading,
 } from "@/lib/story";
-import { ClaimBadge, Spec, StatusBadge } from "./ui";
+import { ClaimBadge, KeepIds, Spec, StatusBadge } from "./ui";
 import type { ReactNode } from "react";
 import { EvidenceCheck } from "./verify";
 
@@ -158,7 +158,7 @@ export function Lineage({
       {prev && (
         <Link
           href={hrefFor(prev.passport_id)}
-          className="flex-1 rounded-xl border border-line bg-white p-3 hover:border-brand"
+          className="flex-1 rounded-lg border border-line bg-white p-3 hover:border-brand"
         >
           <div className="label">
             {t(lang, "← Original passport (first life)")}
@@ -171,7 +171,7 @@ export function Lineage({
           </div>
         </Link>
       )}
-      <div className="flex-1 rounded-xl bg-brand p-3 text-white">
+      <div className="flex-1 rounded-lg bg-brand p-3 text-white">
         <div className="label !text-white/75">{t(lang, "This passport")}</div>
         <div className="font-mono text-sm font-semibold">{p.passport_id}</div>
         <div className="text-xs text-white/80">
@@ -181,7 +181,7 @@ export function Lineage({
       {next && (
         <Link
           href={hrefFor(next.passport_id)}
-          className="flex-1 rounded-xl border border-line bg-white p-3 hover:border-brand"
+          className="flex-1 rounded-lg border border-line bg-white p-3 hover:border-brand"
         >
           <div className="label">
             {t(lang, "Successor passport (second life) →")}
@@ -241,7 +241,7 @@ export function Timeline({ p, lang = "en" }: { p: Passport; lang?: Lang }) {
               </div>
               <p className="mt-1.5 text-sm text-ink-2">{e.description}</p>
               {e.data && (
-                <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-xl bg-paper p-3 text-sm sm:grid-cols-3">
+                <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-lg bg-paper p-3 text-sm sm:grid-cols-3">
                   {Object.entries(e.data).map(([k, v]) => (
                     <div key={k}>
                       <dt className="label">{t(lang, DATA_LABELS[k] ?? k)}</dt>
@@ -259,7 +259,7 @@ export function Timeline({ p, lang = "en" }: { p: Passport; lang?: Lang }) {
                 </dl>
               )}
               {e.evidence && (
-                <div className="mt-2 rounded-xl border border-line p-3">
+                <div className="mt-2 rounded-lg border border-line p-3">
                   <div className="flex flex-wrap items-center gap-2 text-sm">
                     <svg
                       width="16"
@@ -420,7 +420,7 @@ export function HealthGauge({
             )}
             {health!.fromPassport && (
               <li>
-                {L("Recorded in passport {id}", { id: health!.fromPassport })}
+                <KeepIds text={L("Recorded in passport {id}", { id: health!.fromPassport })} />
               </li>
             )}
           </ul>
@@ -467,7 +467,9 @@ export function StoryList({
             className="mt-[0.55rem] h-1.5 w-1.5 shrink-0 rounded-full bg-brand"
             aria-hidden
           />
-          <span>{s}</span>
+          <span>
+            <KeepIds text={s} />
+          </span>
         </li>
       ))}
     </ul>
@@ -526,7 +528,9 @@ export function Insights({ p, lang = "en" }: { p: Passport; lang?: Lang }) {
           </span>
           <div>
             <div className="text-sm font-semibold">{i.title}</div>
-            <div className="text-sm text-ink-2">{i.detail}</div>
+            <div className="text-sm text-ink-2">
+              <KeepIds text={i.detail} />
+            </div>
           </div>
         </li>
       ))}
@@ -563,13 +567,11 @@ export function HealthRing({
   const r = 52;
   const c = 2 * Math.PI * r;
   return (
-    <div className="flex items-center gap-5">
+    <div className="flex items-center gap-4 sm:gap-5">
       <div className="relative shrink-0">
         <svg
-          width="128"
-          height="128"
           viewBox="0 0 128 128"
-          className="-rotate-90"
+          className="h-[104px] w-[104px] -rotate-90 sm:h-32 sm:w-32"
           aria-hidden
         >
           <circle
@@ -594,7 +596,7 @@ export function HealthRing({
           )}
         </svg>
         <div className="absolute inset-0 grid place-content-center text-center">
-          <span className="text-[2rem] font-bold leading-none">
+          <span className="text-[1.6rem] font-bold leading-none sm:text-[2rem]">
             {hasSoh ? `${soh}%` : "?"}
           </span>
           <span className="mt-1 text-[0.7rem] font-medium text-muted">
@@ -626,9 +628,11 @@ export function HealthRing({
                   })}
                   {health!.fromPassport && (
                     <div>
-                      {L("Recorded in passport {id}", {
-                        id: health!.fromPassport,
-                      })}
+                      <KeepIds
+                        text={L("Recorded in passport {id}", {
+                          id: health!.fromPassport,
+                        })}
+                      />
                     </div>
                   )}
                 </div>
@@ -685,7 +689,9 @@ export function StorySteps({
             className={`z-10 mt-1 h-4 w-4 shrink-0 rounded-full border-[3px] ${i === steps.length - 1 ? "border-brand bg-white" : "border-brand-soft bg-brand"}`}
             aria-hidden
           />
-          <span className="leading-snug">{s}</span>
+          <span className="leading-snug">
+            <KeepIds text={s} />
+          </span>
         </li>
       ))}
     </ol>
@@ -705,7 +711,7 @@ export function KeySpecs({ p, lang = "en" }: { p: Passport; lang?: Lang }) {
   return (
     <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
       {tiles.map(([k, v]) => (
-        <div key={k} className="rounded-xl bg-paper px-3.5 py-3">
+        <div key={k} className="rounded-lg bg-paper px-3.5 py-3">
           <dt className="text-xs text-muted">{k}</dt>
           <dd className="mt-0.5 text-lg font-bold">{v}</dd>
         </div>
@@ -931,7 +937,7 @@ export function EuCompliance({
           </div>
         ))}
       </div>
-      <p className="rounded-xl bg-paper p-3.5 text-xs leading-relaxed text-ink-2">
+      <p className="rounded-lg bg-paper p-3.5 text-xs leading-relaxed text-ink-2">
         {L(
           "For regulators and auditors: every value above is part of the anchored record, so its fingerprint can be checked against the blockchain without trusting this website. The battery passport becomes mandatory for EV batteries from 18 February 2027. This is a simplified overview for the demo, not legal advice.",
         )}

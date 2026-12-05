@@ -28,7 +28,7 @@ export default async function NewBattery() {
       {org.role === "manufacturer" ? (
         <RegisterForm orgName={org.name} />
       ) : (
-        <p className="shadow-card rounded-2xl border border-line bg-card p-5 text-sm text-ink-2">
+        <p className="shadow-card rounded-xl border border-line bg-card p-5 text-sm text-ink-2">
           Only a battery manufacturer can register a new battery. Switch to Demo
           Cells GmbH in the top bar.
         </p>
