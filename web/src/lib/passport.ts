@@ -108,6 +108,7 @@ export function allowedEvents(org: Pick<Org, "id" | "role">, p: Pick<Passport, "
     if (d.manual === false) return false;
     if (!d.roles.includes(org.role)) return false;
     if (d.fields?.includes("transfer") && !isOperator) return false; // only the current operator hands over
+    if ((t === "end_of_life" || t === "recycling") && !isOperator) return false; // only the holder can retire or recycle it
     return !d.from || d.from.includes(p.status);
   });
 }

@@ -277,6 +277,7 @@ export default async function BatteryPage({
                     types={types}
                     orgs={orgs}
                     currentOperatorId={p.current_operator.id}
+                    minDate={p.battery.production_date}
                   />
                 )}
                 {secondLife && (

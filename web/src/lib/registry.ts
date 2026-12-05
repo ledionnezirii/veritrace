@@ -16,7 +16,10 @@ export type TarRecord = {
 
 export type WriteResult = TarRecord & { body: string };
 
-export class RegistryError extends Error {}
+export class RegistryError extends Error {
+  /** True when the Registry could not reach the chain: nothing was written, so a new registration may be retried. */
+  retryable = false;
+}
 
 // The Registry does not support parallel registrations: every write goes through one queue.
 const g = globalThis as unknown as { __vtTarQueue?: Promise<unknown> };
@@ -45,11 +48,13 @@ async function send(method: "POST" | "PUT", url: string, payload: unknown): Prom
     console.error(`Registry ${method} ${url} failed: HTTP ${res.status}\n${detail}`);
     const first = detail.split(/\r?\n/)[0].replace(/^System\.\w+(\.\w+)*:\s*/, "").slice(0, 200);
     const busy = /deployment failed|enough funds|timeout|timed out/i.test(detail);
-    throw new RegistryError(
+    const err = new RegistryError(
       busy
         ? "The Compellio Registry could not write to the blockchain just now (the network may be busy). Nothing was saved. Please try again in a moment."
         : `The Compellio Registry refused the request (HTTP ${res.status}${first ? `: ${first}` : ""}). Nothing was saved.`,
     );
+    err.retryable = busy;
+    throw err;
   }
   const tar = (await res.json()) as TarRecord;
   if (!sameHash(tar.checksum, sha256Text(body))) {
@@ -86,7 +91,20 @@ async function confirmOnchain(tar: TarRecord, timeoutMs = Number(process.env.CHA
 }
 
 export function registerTar(payload: unknown): Promise<WriteResult> {
-  return enqueue(() => send("POST", REGISTRY_URL, payload));
+  // A failed contract deployment leaves no TAR behind, so a new registration can safely be
+  // retried after a short pause. Updates (PUT) are never retried: a late transaction could
+  // otherwise add the same version twice.
+  return enqueue(async () => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await send("POST", REGISTRY_URL, payload);
+      } catch (e) {
+        if (!(e instanceof RegistryError) || !e.retryable || attempt >= 3) throw e;
+        console.warn(`Registry POST: contract deployment failed, retrying (${attempt}/2)`);
+        await new Promise((r) => setTimeout(r, attempt * 6000));
+      }
+    }
+  });
 }
 
 export function updateTar(tarId: string, payload: unknown): Promise<WriteResult> {

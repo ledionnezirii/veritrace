@@ -245,6 +245,10 @@ export async function addEventFor(org: Org, fd: FormData): Promise<string> {
   const description = str(fd, "description", 500);
   if (!description) throw new UserError("Add a short description of what happened.");
   const occurredAt = date(fd, "occurred_at");
+  // Raw materials are sourced before the battery is built; everything else happens after.
+  if (type !== "material_sourcing" && occurredAt < passport.battery.production_date) {
+    throw new UserError(`The event date cannot be before the battery was produced (${passport.battery.production_date}).`);
+  }
   const proof = await saveEvidence(fd, row.id, org);
   if (def.evidenceRequired && !proof) throw new UserError("An independent assessment must include its report as evidence.");
 
@@ -324,6 +328,9 @@ export async function createSecondLifeFor(org: Org, fd: FormData): Promise<strin
   }
   const application = str(fd, "new_application", 120) || "Stationary energy storage";
   const occurredAt = date(fd, "occurred_at");
+  if (occurredAt < original.battery.production_date) {
+    throw new UserError(`The commissioning date cannot be before the battery was produced (${original.battery.production_date}).`);
+  }
   const description = str(fd, "description", 500) || `Repurposed for ${application.toLowerCase()} by ${org.name}.`;
 
   const profile = await ensureProfile();

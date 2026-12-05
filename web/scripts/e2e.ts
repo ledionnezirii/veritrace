@@ -76,6 +76,22 @@ async function main() {
       await recordEvent(page, "vehicle_installation", { vehicle_id: "E2E0VIN0000000001", description: "E2E install." });
       await recordEvent(page, "removal_from_vehicle", { description: "E2E removal." });
     });
+    await check("Events cannot be dated before production, and only the holder can retire it", async () => {
+      // Bypass the browser's own date limit to prove the server enforces it too.
+      await page.reload();
+      const date = page.locator("form:has(select[name=event_type]) [name=occurred_at]");
+      await page.selectOption("select[name=event_type]", "inspection");
+      await page.locator("form:has(select[name=event_type]) [name=description]").fill("E2E backdated event.");
+      await date.evaluate((n) => n.removeAttribute("min"));
+      await date.fill("2001-01-01");
+      await page.getByRole("button", { name: "Record event as new TAR version" }).click();
+      await page.getByText("cannot be before the battery was produced").waitFor({ timeout: 30_000 });
+      await page.reload();
+      // A recycler may retire batteries, but not one it does not hold.
+      await actAs(page, "rinova", "Rinova Recycling");
+      const values = await page.locator("select[name=event_type] option").evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
+      if (values.includes("end_of_life") || values.includes("recycling")) throw new Error("a non-holder may retire or recycle the battery");
+    });
     await check("Lab submits an assessment with its report as evidence", async () => {
       await actAs(page, "lumi-lab", "Lumi Battery Lab");
       await recordEvent(page, "health_assessment", { soh_percent: "81", description: "E2E assessment." }, REPORT);

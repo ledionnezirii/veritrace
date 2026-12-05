@@ -190,7 +190,9 @@ export function VerifyPanel({
             </div>
             <div className="text-xs text-ink-2">
               {t(lang, CHAIN_NAMES[chainId] ?? `Chain ${chainId}`)} ·{" "}
-              {t(lang, "version")} {version}
+              <span className="whitespace-nowrap">
+                {t(lang, "version")} {version}
+              </span>
             </div>
           </div>
         </div>
@@ -201,7 +203,18 @@ export function VerifyPanel({
           title={t(lang, "Re-verify")}
           className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line-2 bg-white text-ink-2 hover:text-ink disabled:opacity-50"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={running ? "animate-spin" : ""} aria-hidden>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={running ? "animate-spin" : ""}
+            aria-hidden
+          >
             <path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.5" />
             <path d="M20 3.5v5h-5" />
           </svg>

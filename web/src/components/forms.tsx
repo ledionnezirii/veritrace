@@ -419,11 +419,13 @@ export function EventForm({
   types,
   orgs,
   currentOperatorId,
+  minDate,
 }: {
   batteryId: string;
   types: EventType[];
   orgs: Org[];
   currentOperatorId: string;
+  minDate?: string;
 }) {
   const [state, action] = useActionState(addEvent, undefined);
   const [chosen, setType] = useState<EventType>(types[0]);
@@ -456,6 +458,7 @@ export function EventForm({
             type="date"
             required
             defaultValue={today()}
+            min={chosen === "material_sourcing" ? undefined : minDate}
             max={today()}
             className="input"
           />
