@@ -30,6 +30,8 @@ type Loaded = {
   passport: Passport;
   profileTitle: string | null;
   rows: Parameters<typeof VersionHistory>[0]["rows"];
+  /** Other TARs in the Registry that carry the same passport ID. */
+  others: string[];
 };
 
 const TAR_RE = /urn:tar:eip155\.\d+:0x[0-9a-fA-F]{40}/;
@@ -41,14 +43,15 @@ async function getJson<T>(url: string): Promise<T> {
   return body as T;
 }
 
-async function resolve(input: string): Promise<string> {
+async function resolve(input: string): Promise<{ id: string; others: string[] }> {
   const tar = TAR_RE.exec(input)?.[0];
-  if (tar) return tar;
+  if (tar) return { id: tar, others: [] };
   const id = input.trim().split("/").pop()!.split("?")[0];
   const { matches } = await getJson<{
     matches: { id: string; version: number }[];
   }>(`/api/registry/find?q=${encodeURIComponent(decodeURIComponent(id))}`);
-  return matches[0].id;
+  // First issued comes first; any others are shown to the reader, never hidden.
+  return { id: matches[0].id, others: matches.slice(1).map((m) => m.id) };
 }
 
 async function load(
@@ -56,7 +59,7 @@ async function load(
   onStep?: (n: number) => void,
 ): Promise<Loaded> {
   onStep?.(0);
-  const tarId = await resolve(input);
+  const { id: tarId, others } = await resolve(input);
   const tar = await getJson<Tar>(`/api/registry/${tarId}`);
   onStep?.(1);
   const passport = tar.data as Passport;
@@ -100,6 +103,7 @@ async function load(
     passport,
     profileTitle: typeof title === "string" ? title : null,
     rows,
+    others,
   };
 }
 
@@ -350,6 +354,31 @@ export function IndependentVerifier({
 
       {state.data && p && (
         <div className="reveal space-y-6">
+          {state.data.others.length > 0 && (
+            <div className="rounded-xl border border-warn/30 bg-warn-soft px-5 py-4 text-sm text-ink-2">
+              <p className="font-semibold text-warn">
+                {state.data.others.length + 1} records in the Registry use
+                the passport ID {p.passport_id}
+              </p>
+              <p className="mt-1">
+                This shows the first one issued. A later record with the same
+                ID may be a copy. Before you buy, check that the record below
+                belongs to the battery in front of you. The others:
+              </p>
+              <ul className="mt-2 space-y-1">
+                {state.data.others.map((id) => (
+                  <li key={id}>
+                    <a
+                      href={`/verify?id=${encodeURIComponent(id)}`}
+                      className="hash text-ink underline-offset-2 hover:underline"
+                    >
+                      {id}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <section className="shadow-card rounded-xl border border-line bg-card p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-sm font-medium text-muted">

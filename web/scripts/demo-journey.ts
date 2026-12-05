@@ -63,6 +63,10 @@ async function step<T>(label: string, fn: () => Promise<T>): Promise<T> {
   return r;
 }
 
+// Fixed passport IDs: printed labels, QR codes and the demo video keep working after every reset.
+// The second-life passport follows as <id>-R1.
+const DEMO_IDS = { nmc75: "VT-2021-NMC-419482", lfp60: "VT-2024-LFP-783594", nmc50: "VT-2017-NMC-572119" };
+
 async function main() {
   const [maker, service, lab, storage] = await Promise.all([org("demo-cells"), org("arberia-ev"), org("lumi-lab"), org("dielli-storage")]);
 
@@ -94,6 +98,7 @@ async function main() {
           "Insulation resistance: PASS   Capacity check: 75.4 kWh   Result: PASS",
         ]),
       }),
+      { passportId: DEMO_IDS.nmc75 },
     ),
   );
   await step("Material sourcing record", () =>
@@ -143,7 +148,7 @@ async function main() {
 
   console.log("Battery 2: LFP 60 kWh, in first life");
   const b2 = await step("Registered by Demo Cells GmbH", () =>
-    registerBatteryFor(maker, form({ model: "DC-60 LFP Traction Pack", chemistry: "LFP", nominal_capacity_kwh: "60", nominal_voltage_v: "350", mass_kg: "410", production_date: "2024-09-02", production_country: "Germany", voltage_min_v: "280", voltage_max_v: "400", expected_lifetime_cycles: "4000", carbon_footprint_kg_co2e_per_kwh: "61", recycled_lithium: "3", critical_raw_materials: "Lithium, Natural graphite, Phosphate rock" })),
+    registerBatteryFor(maker, form({ model: "DC-60 LFP Traction Pack", chemistry: "LFP", nominal_capacity_kwh: "60", nominal_voltage_v: "350", mass_kg: "410", production_date: "2024-09-02", production_country: "Germany", voltage_min_v: "280", voltage_max_v: "400", expected_lifetime_cycles: "4000", carbon_footprint_kg_co2e_per_kwh: "61", recycled_lithium: "3", critical_raw_materials: "Lithium, Natural graphite, Phosphate rock" }), { passportId: DEMO_IDS.lfp60 }),
   );
   await step("Handover to Arbëria EV Service", () =>
     addEventFor(maker, form({ battery_id: b2, event_type: "ownership_transfer", occurred_at: "2024-10-01", to_org: "arberia-ev", description: "Battery delivered to the vehicle operator." })),
@@ -158,7 +163,7 @@ async function main() {
 
   console.log("Battery 3: NMC 50 kWh, end of life and recycling");
   const b3 = await step("Registered by Demo Cells GmbH", () =>
-    registerBatteryFor(maker, form({ model: "DC-50 NMC Traction Pack", chemistry: "NMC", nominal_capacity_kwh: "50", nominal_voltage_v: "360", mass_kg: "350", production_date: "2017-06-01", production_country: "Germany", voltage_min_v: "270", voltage_max_v: "410", expected_lifetime_cycles: "1500", critical_raw_materials: "Cobalt, Lithium, Nickel, Natural graphite" })),
+    registerBatteryFor(maker, form({ model: "DC-50 NMC Traction Pack", chemistry: "NMC", nominal_capacity_kwh: "50", nominal_voltage_v: "360", mass_kg: "350", production_date: "2017-06-01", production_country: "Germany", voltage_min_v: "270", voltage_max_v: "410", expected_lifetime_cycles: "1500", critical_raw_materials: "Cobalt, Lithium, Nickel, Natural graphite" }), { passportId: DEMO_IDS.nmc50 }),
   );
   await step("Handover to Arbëria EV Service", () =>
     addEventFor(maker, form({ battery_id: b3, event_type: "ownership_transfer", occurred_at: "2017-07-10", to_org: "arberia-ev", description: "Battery delivered to the vehicle operator." })),

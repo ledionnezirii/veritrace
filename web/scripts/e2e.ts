@@ -29,8 +29,17 @@ async function recordEvent(page: Page, type: string, fill: Record<string, string
     else await el.fill(value);
   }
   if (file) await page.locator("form:has(select[name=event_type]) input[name=evidence]").setInputFiles(file);
+  // Wait for the anchored version count to go up. The previous event's confirmation may still be
+  // on screen, and the form disappears when the battery leaves the organisation.
+  const anchored = () =>
+    page.evaluate(() => Number(/Anchored versions\s+(\d+)/.exec(document.body.innerText)?.[1] ?? 0));
+  const before = await anchored();
   await page.getByRole("button", { name: "Record event as new TAR version" }).click();
-  await page.getByText(/✓ Recorded ".*" as version \d+/).waitFor({ timeout: 30_000 });
+  await page.waitForFunction(
+    (prev) => Number(/Anchored versions\s+(\d+)/.exec(document.body.innerText)?.[1] ?? 0) > prev,
+    before,
+    { timeout: 30_000 },
+  );
 }
 
 async function recordEventExpectError(page: Page, type: string, description: string, error: string) {

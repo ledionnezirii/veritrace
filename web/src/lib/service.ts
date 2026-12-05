@@ -26,6 +26,21 @@ import { ensureProfile } from "./profile";
 
 const UPLOAD_DIR = path.join(process.cwd(), "uploads");
 
+// One write at a time per battery. Every change reads the passport, builds the next version
+// and anchors it; two at once would build both from the same old copy and lose an event.
+const g = globalThis as unknown as { __batteryLocks?: Map<string, Promise<unknown>> };
+const locks = (g.__batteryLocks ??= new Map());
+async function withBatteryLock<T>(batteryId: string, job: () => Promise<T>): Promise<T> {
+  const prev = locks.get(batteryId) ?? Promise.resolve();
+  const run = prev.then(job, job);
+  const tail = run.catch(() => undefined);
+  locks.set(batteryId, tail);
+  void tail.then(() => {
+    if (locks.get(batteryId) === tail) locks.delete(batteryId);
+  });
+  return run;
+}
+
 function str(fd: FormData, key: string, max = 300): string {
   return String(fd.get(key) ?? "").trim().slice(0, max);
 }
@@ -117,7 +132,8 @@ async function assertIntact(row: typeof batteries.$inferSelect): Promise<void> {
 }
 
 /** Registers a new battery passport (TAR v1). Returns the battery id. */
-export async function registerBatteryFor(org: Org, fd: FormData): Promise<string> {
+/** `passportId` is for the demo script only (stable IDs keep printed labels and the video valid); the form never sets it. */
+export async function registerBatteryFor(org: Org, fd: FormData, opts: { passportId?: string } = {}): Promise<string> {
   if (org.role !== "manufacturer") throw new UserError("Only a battery manufacturer can register a new battery.");
 
   const chemistry = str(fd, "chemistry", 20);
@@ -127,7 +143,9 @@ export async function registerBatteryFor(org: Org, fd: FormData): Promise<string
   const productionDate = date(fd, "production_date");
 
   const profile = await ensureProfile();
-  const passportId = newPassportId(chemistry, productionDate);
+  const passportId = opts.passportId ?? newPassportId(chemistry, productionDate);
+  const [taken] = await db.select({ id: batteries.id }).from(batteries).where(eq(batteries.passportId, passportId));
+  if (taken) throw new UserError(`Passport ${passportId} already exists. Each battery gets its own ID.`);
   const id = randomUUID();
   const proof = await saveEvidence(fd, id, org);
 
@@ -197,7 +215,11 @@ export async function registerBatteryFor(org: Org, fd: FormData): Promise<string
 }
 
 /** Appends a lifecycle event as a new TAR version. Returns a confirmation message. */
-export async function addEventFor(org: Org, fd: FormData): Promise<string> {
+export function addEventFor(org: Org, fd: FormData): Promise<string> {
+  return withBatteryLock(str(fd, "battery_id", 64), () => addEventForNow(org, fd));
+}
+
+async function addEventForNow(org: Org, fd: FormData): Promise<string> {
   const [row] = await db.select().from(batteries).where(eq(batteries.id, str(fd, "battery_id", 64)));
   if (!row) throw new UserError("Battery not found.");
   await assertIntact(row);
@@ -315,7 +337,11 @@ export async function requestTestFor(fd: FormData): Promise<string> {
 }
 
 /** Registers a successor passport linked to the original, then closes the original. Returns the new battery id. */
-export async function createSecondLifeFor(org: Org, fd: FormData): Promise<string> {
+export function createSecondLifeFor(org: Org, fd: FormData): Promise<string> {
+  return withBatteryLock(str(fd, "battery_id", 64), () => createSecondLifeForNow(org, fd));
+}
+
+async function createSecondLifeForNow(org: Org, fd: FormData): Promise<string> {
   const [row] = await db.select().from(batteries).where(eq(batteries.id, str(fd, "battery_id", 64)));
   if (!row) throw new UserError("Battery not found.");
   await assertIntact(row);
@@ -421,7 +447,11 @@ export async function createSecondLifeFor(org: Org, fd: FormData): Promise<strin
 export const DEMO_TOOLS = process.env.DEMO_TOOLS !== "off";
 
 /** Edits our database copy directly (bypassing the Registry), like an insider or attacker would. */
-export async function simulateTampering(batteryId: string): Promise<string> {
+export function simulateTampering(batteryId: string): Promise<string> {
+  return withBatteryLock(batteryId, () => simulateTamperingNow(batteryId));
+}
+
+async function simulateTamperingNow(batteryId: string): Promise<string> {
   if (!DEMO_TOOLS) throw new UserError("Demo tools are disabled.");
   const [row] = await db.select().from(batteries).where(eq(batteries.id, batteryId));
   if (!row) throw new UserError("Battery not found.");
@@ -446,7 +476,11 @@ export async function simulateTampering(batteryId: string): Promise<string> {
 }
 
 /** Replaces our database copy with the record held by the Registry, after checking its checksum. */
-export async function restoreFromRegistry(batteryId: string): Promise<string> {
+export function restoreFromRegistry(batteryId: string): Promise<string> {
+  return withBatteryLock(batteryId, () => restoreFromRegistryNow(batteryId));
+}
+
+async function restoreFromRegistryNow(batteryId: string): Promise<string> {
   const [row] = await db.select().from(batteries).where(eq(batteries.id, batteryId));
   if (!row) throw new UserError("Battery not found.");
   const tar = await getTarVersion(row.tarId, row.currentVersion);
