@@ -838,7 +838,7 @@ export function euChecklist(
         {
           label: L("Lifecycle and use history"),
           ok: p.lifecycle_events.length > 0,
-          value: t(lang, "{n} recorded events", {
+          value: t(lang, p.lifecycle_events.length === 1 ? "{n} recorded event" : "{n} recorded events", {
             n: p.lifecycle_events.length,
           }),
         },

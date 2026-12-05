@@ -238,6 +238,7 @@ const SQ: Record<string, string> = {
   "Battery status (original, repurposed, re-used, remanufactured, waste)": "Statusi i baterisë (origjinale, e ripërdorur për qëllim tjetër, e ripërdorur, e riprodhuar, mbetje)",
   "Lifecycle and use history": "Historia e ciklit të jetës dhe e përdorimit",
   "{n} recorded events": "{n} ngjarje të regjistruara",
+  "{n} recorded event": "{n} ngjarje e regjistruar",
   "Link to the original battery's passport": "Lidhja me pasaportën e baterisë origjinale",
   present: "e plotësuar",
   missing: "mungon",
